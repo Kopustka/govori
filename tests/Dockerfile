@@ -1,0 +1,3 @@
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gpg && mkdir -p /etc/apt/keyrings && curl -s https://dl.winehq.org/wine-builds/winehq.key | gpg --dearmor -o /etc/apt/keyrings/winehq.gpg && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/winehq.gpg] https://dl.winehq.org/wine-builds/debian trixie main" > /etc/apt/sources.list.d/w.list && apt-get update && apt-get install -y --no-install-recommends wine-devel-amd64=12.0~rc3~trixie-1 xvfb xauth pulseaudio pulseaudio-utils nsis imagemagick x11-utils xdotool openbox fonts-inter procps libgl1-mesa-dri libgl1 libpulse0 libasound2-plugins && rm -rf /var/lib/apt/lists/*
+ENV PATH=/opt/wine-devel/bin:/usr/sbin:/usr/bin:/sbin:/bin

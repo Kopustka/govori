@@ -1,0 +1,79 @@
+<Window x:Class="Govori.UI.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:Govori.UI"
+        Title="Говори: настройки" Width="780" Height="600" WindowStartupLocation="CenterScreen" Icon="/Assets/app.ico">
+  <Border BorderBrush="{DynamicResource Edge}" BorderThickness="1"><Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="204"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="{DynamicResource Side}"><StackPanel Margin="12,18,12,12">
+      <StackPanel Orientation="Horizontal" Margin="8,0,0,18"><Image Source="/Assets/app.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Говори" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center"/></StackPanel>
+      <RadioButton x:Name="N0" Style="{StaticResource Nav}" Tag="{StaticResource IcMic}" Content="Диктовка" IsChecked="True"/>
+      <RadioButton x:Name="N1" Style="{StaticResource Nav}" Tag="{StaticResource IcKeys}" Content="Клавиши"/>
+      <RadioButton x:Name="N2" Style="{StaticResource Nav}" Tag="{StaticResource IcText}" Content="Текст"/>
+      <RadioButton x:Name="N3" Style="{StaticResource Nav}" Tag="{StaticResource IcClock}" Content="История"/>
+      <RadioButton x:Name="N4" Style="{StaticResource Nav}" Tag="{StaticResource IcInfo}" Content="О программе"/>
+    </StackPanel></Border>
+    <ScrollViewer x:Name="Scroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False"><Grid Margin="26,44,26,16">
+
+      <StackPanel x:Name="P0">
+        <TextBlock Style="{StaticResource H1}" Text="Диктовка"/>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row First="True" Title="Микрофон"><ComboBox x:Name="Mic"/></ui:Row>
+          <ui:Row Title="Где показывать капсулу" Hint="Не все программы сообщают, где курсор. Тогда капсула появится внизу."><ComboBox x:Name="Place"/></ui:Row>
+          <ui:Row Title="Показывать текст во время речи" Hint="Выключите, чтобы сильнее разгрузить процессор."><CheckBox x:Name="Live" Style="{StaticResource Switch}"/></ui:Row>
+          <ui:Row Title="Остановка, если тихо" Hint="Уже сказанное будет вставлено."><ComboBox x:Name="Silence"/></ui:Row>
+          <ui:Row Title="Звуковые сигналы"><CheckBox x:Name="Snd" Style="{StaticResource Switch}"/></ui:Row>
+        </StackPanel></Border>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row First="True" Title="Оформление"><ComboBox x:Name="Look"/></ui:Row>
+          <ui:Row Title="Запускать вместе с Windows"><CheckBox x:Name="Auto" Style="{StaticResource Switch}"/></ui:Row>
+          <ui:Row Title="Выгружать модель из памяти" Hint="Модель занимает около 400 МБ, пока загружена. При следующей диктовке загрузится сама, пока вы говорите."><ComboBox x:Name="Unload"/></ui:Row>
+        </StackPanel></Border>
+      </StackPanel>
+
+      <StackPanel x:Name="P1" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource H1}" Text="Клавиши"/>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row First="True" Title="Диктовка" Hint="Нажмите, чтобы начать, и ещё раз, чтобы закончить. Или удерживайте, пока говорите."><ui:HotkeyBox x:Name="KDict"/></ui:Row>
+          <ui:Row Title="Двойное нажатие Ctrl" Hint="Ещё один способ начать диктовку, как на Mac."><CheckBox x:Name="Dbl" Style="{StaticResource Switch}"/></ui:Row>
+          <ui:Row Title="Открыть историю"><ui:HotkeyBox x:Name="KHist"/></ui:Row>
+          <ui:Row Title="Скопировать последний текст"><ui:HotkeyBox x:Name="KCopy"/></ui:Row>
+        </StackPanel></Border>
+        <TextBlock x:Name="KeyNote" FontSize="12.5" TextWrapping="Wrap" Margin="4,0" Foreground="{DynamicResource Text2}"/>
+      </StackPanel>
+
+      <StackPanel x:Name="P2" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource H1}" Text="Текст"/>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row First="True" Title="Готовый текст" Hint="Если в какой-то программе текст печатается с ошибками, выберите вставку через буфер."><ComboBox x:Name="Ins"/></ui:Row>
+          <ui:Row Title="Пробел в конце" Hint="Чтобы следующая диктовка не слиплась с этой."><CheckBox x:Name="Space" Style="{StaticResource Switch}"/></ui:Row>
+          <ui:Row Title="Голосовые команды" Hint="«Новая строка», «новый абзац», «new line», «new paragraph»."><CheckBox x:Name="Cmd" Style="{StaticResource Switch}"/></ui:Row>
+        </StackPanel></Border>
+        <TextBlock Style="{StaticResource H2}" Text="Автозамена"/>
+        <TextBlock Text="Для имён и терминов, которые программа пишет не так, как вам нужно." FontSize="12.5" Foreground="{DynamicResource Text2}" Margin="2,-4,0,10" TextWrapping="Wrap"/>
+        <Border Style="{StaticResource Group}" Padding="12"><StackPanel><StackPanel x:Name="Rules"/>
+          <Button x:Name="AddRule" HorizontalAlignment="Left" Padding="8,4,12,5"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Icon}" Data="{StaticResource IcPlus}"/><TextBlock Text="Добавить замену" Margin="5,0,0,1" VerticalAlignment="Center"/></StackPanel></Button></StackPanel></Border>
+      </StackPanel>
+
+      <StackPanel x:Name="P3" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource H1}" Text="История"/>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row First="True" Title="Сохранять историю" Hint="Тексты хранятся только на этом компьютере. Звук не сохраняется никогда."><CheckBox x:Name="Keep" Style="{StaticResource Switch}"/></ui:Row>
+          <ui:Row Title="Сколько хранить"><ComboBox x:Name="Limit"/></ui:Row>
+          <ui:Row x:Name="ClearRow" Title="Очистить историю"><Button x:Name="ClearBtn" Content="Очистить" Foreground="{DynamicResource Danger}"/></ui:Row>
+        </StackPanel></Border>
+        <Button x:Name="OpenHist" Content="Открыть историю" HorizontalAlignment="Left"/>
+      </StackPanel>
+
+      <StackPanel x:Name="P4" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource H1}" Text="О программе"/>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row First="True" Title="Версия"><TextBlock x:Name="Ver" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
+          <ui:Row Title="Модель" Hint="Русский и английский, переключать ничего не нужно. Работает без интернета."><TextBlock Text="GigaAM v4 RU-EN" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
+          <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере и никуда не отправляется. Интернет нужен один раз, чтобы скачать модель."/>
+        </StackPanel></Border>
+        <TextBlock Text="Использует GigaAM (Сбер, MIT), sherpa-onnx (Apache 2.0), Silero VAD (MIT), NAudio (MIT)." FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="4,0"/>
+      </StackPanel>
+    </Grid></ScrollViewer>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
+      <Button x:Name="MinBtn" Style="{StaticResource Caption}" AutomationProperties.Name="Свернуть"><Path Style="{StaticResource Icon}" Data="{StaticResource IcMin}"/></Button>
+      <Button x:Name="CloseBtn" Style="{StaticResource Caption}" AutomationProperties.Name="Закрыть"><Path Style="{StaticResource Icon}" Data="{StaticResource IcX}"/></Button></StackPanel>
+  </Grid></Border>
+</Window>
