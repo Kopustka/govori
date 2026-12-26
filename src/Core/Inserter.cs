@@ -23,6 +23,8 @@ static class Inserter
         return Copy(text) ? InsertResult.Copied : InsertResult.Failed;
     }
 
+    public static bool PressEnter() => Send(Key(Enter, false), Key(Enter, true));
+
     public static bool Copy(string text)
     {
         for (int i = 0; i < 6; i++)

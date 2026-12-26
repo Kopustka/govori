@@ -35,6 +35,7 @@ public partial class SettingsWindow : Window
         Pick(Ins, new() { ("Печатать в активное окно", InsertMode.Type), ("Вставлять через буфер", InsertMode.Paste), ("Только копировать", InsertMode.CopyOnly) }, S.Insert, v => S.Insert = v);
         Pick(Limit, new() { ("100 записей", 100), ("500 записей", 500), ("2000 записей", 2000) }, S.HistoryLimit, v => { S.HistoryLimit = v; History.Trim(); });
         Flag(Live, S.LivePreview, v => S.LivePreview = v); Flag(Snd, S.Sounds, v => S.Sounds = v);
+        Flag(Fin, S.FinishKeys, v => S.FinishKeys = v); Flag(Send, S.AutoSend, v => S.AutoSend = v);
         Flag(Dbl, S.DoubleCtrl, v => S.DoubleCtrl = v); Flag(Space, S.TrailingSpace, v => S.TrailingSpace = v);
         Flag(Cmd, S.VoiceCommands, v => S.VoiceCommands = v); Flag(Keep, S.KeepHistory, v => S.KeepHistory = v);
         Flag(Auto, Autostart.On, v => Autostart.On = v);

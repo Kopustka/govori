@@ -76,6 +76,8 @@ public partial class App : Application
             case Hot.History: OpenHistory(); break;
             case Hot.CopyLast: CopyLast(); break;
             case Hot.Escape: Cancel(); break;
+            // Пока сочетание диктовки зажато, запись закончит его отпускание.
+            case Hot.FinishEnter or Hot.FinishSpace: if (_holdVk == 0) _ = StopAsync(); break;
         }
     }
 
@@ -112,41 +114,63 @@ public partial class App : Application
             return false;
         }
         _state = State.Recording; _holdVk = 0;
-        Sounds.Start(); _overlay.Listen(); _keys.Set(Hot.Escape, "Escape"); _watch.Start();
+        Sounds.Start(); _overlay.Listen(); HoldKeys(); _watch.Start();
         return true;
+    }
+
+    /// На время записи Esc, Enter и пробел принадлежат капсуле, а не открытой программе.
+    void HoldKeys()
+    {
+        _keys.Set(Hot.Escape, "Escape");
+        if (!Settings.Current.FinishKeys) return;
+        _keys.Set(Hot.FinishEnter, "Return"); _keys.Set(Hot.FinishSpace, "Space");
+    }
+
+    /// Клавиши возвращаются только после отпускания: иначе автоповтор зажатого Enter
+    /// ушёл бы в чат и отправил недописанное сообщение.
+    async Task FreeKeysAsync()
+    {
+        for (int i = 0; i < 100 && (Native.Down(0x1B) || Native.Down(0x0D) || Native.Down(0x20)); i++) await Task.Delay(20);
+        if (_state == State.Recording) return;   // уже началась новая диктовка
+        _keys.Clear(Hot.Escape); _keys.Clear(Hot.FinishEnter); _keys.Clear(Hot.FinishSpace);
     }
 
     void Cancel()
     {
         if (_state != State.Recording) return;
-        _state = State.Idle; _keys.Clear(Hot.Escape); _rec.Dispose(); _session?.Cancel(); _session = null; _overlay.Dismiss();
+        _state = State.Idle; _ = FreeKeysAsync(); _rec.Dispose(); _session?.Cancel(); _session = null; _overlay.Dismiss();
     }
 
     async Task StopAsync()
     {
         if (_state != State.Recording) return;
-        _state = State.Finishing; _keys.Clear(Hot.Escape); _overlay.Process();
+        _state = State.Finishing; _overlay.Process();
         var ses = _session!;
         try
         {
             await Task.Delay(180);   // последний слог ещё в буфере микрофона
             await Task.Run(_rec.Dispose);
             var text = TextPost.Apply(await ses.FinishAsync(), Settings.Current);
+            await FreeKeysAsync();
             if (text.Trim().Length == 0) { _overlay.Message("Речь не распознана", "IcMic", "Text2", 1.8); return; }
             await PutAsync(text, true);
             Sounds.Stop();
         }
         catch (Exception e) { Paths.LogError("dictation", e); Sounds.Error(); _overlay.Message("Не получилось распознать", "IcWarn", "Danger", 3); }
-        finally { _session = null; _state = State.Idle; }
+        finally { _session = null; _state = State.Idle; await FreeKeysAsync(); }
     }
 
     async Task PutAsync(string text, bool remember)
     {
         var s = Settings.Current;
         if (remember) History.Add(text, Native.Describe(Native.GetForegroundWindow()).App);
-        bool space = s.TrailingSpace && s.Insert != InsertMode.CopyOnly && !text.EndsWith('\n');
+        bool send = remember && s.AutoSend && s.Insert != InsertMode.CopyOnly;
+        bool space = s.TrailingSpace && !send && s.Insert != InsertMode.CopyOnly && !text.EndsWith('\n');
         switch (await Inserter.InsertAsync(space ? text + " " : text, s.Insert))
         {
+            case InsertResult.Inserted when send:
+                await Task.Delay(120);   // программе нужно успеть принять текст
+                Inserter.PressEnter(); _overlay.Message("Отправлено", "IcCheck", "Good", .9); break;
             case InsertResult.Inserted: _overlay.Message("Вставлено", "IcCheck", "Good", .9); break;
             case InsertResult.Copied: _overlay.Message("Скопировано в буфер", "IcCopy", "AccentHi", 1.8); break;
             case InsertResult.CopiedElevated: _overlay.Message("Окно с правами администратора. Нажмите Ctrl+V", "IcCopy", "AccentHi", 4); break;

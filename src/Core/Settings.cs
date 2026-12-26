@@ -20,6 +20,10 @@ public class Settings
     public OverlayPlace Place { get; set; } = OverlayPlace.Bottom;
     public AppTheme Theme { get; set; } = AppTheme.System;
     public InsertMode Insert { get; set; } = InsertMode.Type;
+    /// Enter и пробел во время записи заканчивают её и вставляют текст.
+    public bool FinishKeys { get; set; } = true;
+    /// После вставки нажать Enter, чтобы сообщение ушло сразу.
+    public bool AutoSend { get; set; }
     public bool TrailingSpace { get; set; } = true;
     public bool VoiceCommands { get; set; } = true;
     public bool LivePreview { get; set; } = true;

@@ -45,7 +45,7 @@ public partial class SetupWindow : Window
     {
         Load.Visibility = Visibility.Collapsed; Try.Visibility = Visibility.Visible; Go.IsEnabled = true; Go.Content = "Готово"; Go.IsDefault = false;
         Head.Text = "Всё готово, попробуйте"; var k = Settings.Current.DictateKey; Caps.Show(k);
-        Body.Text = k.Length > 0 ? "Нажмите сочетание, скажите что-нибудь по-русски или по-английски и нажмите ещё раз." : "Задайте сочетание для диктовки в настройках.";
+        Body.Text = k.Length > 0 ? "Нажмите сочетание, скажите что-нибудь по-русски или по-английски и нажмите Enter или пробел." : "Задайте сочетание для диктовки в настройках.";
         TryBox.Focus();
     }
 }
