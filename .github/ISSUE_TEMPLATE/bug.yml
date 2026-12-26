@@ -1,0 +1,22 @@
+name: Ошибка
+description: Что-то работает не так
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: Что произошло, description: "Что вы делали, что ожидали и что получилось" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Версия «Говори», description: "Настройки, раздел «О программе»" }
+    validations: { required: true }
+  - type: input
+    id: windows
+    attributes: { label: Версия Windows, placeholder: "Windows 11 24H2" }
+    validations: { required: true }
+  - type: input
+    id: app
+    attributes: { label: В какую программу вставляли текст }
+  - type: textarea
+    id: log
+    attributes: { label: Журнал, description: "Содержимое %APPDATA%\\Govori\\log.txt. Проверьте, что в нём нет личного: в путях бывает имя пользователя", render: text }

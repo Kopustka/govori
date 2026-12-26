@@ -71,7 +71,7 @@
           <ui:Row Title="Модель" Hint="Русский и английский, переключать ничего не нужно. Работает без интернета."><TextBlock Text="GigaAM v4 RU-EN" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
           <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере и никуда не отправляется. Интернет нужен один раз, чтобы скачать модель."/>
         </StackPanel></Border>
-        <TextBlock Text="Использует GigaAM (Сбер, MIT), sherpa-onnx (Apache 2.0), Silero VAD (MIT), NAudio (MIT)." FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="4,0"/>
+        <TextBlock Text="Открытый код: github.com/Kopustka/govori, лицензия MIT. Использует GigaAM, sherpa-onnx, ONNX Runtime, Silero VAD и NAudio. Полные тексты лицензий лежат в файле Govori.licenses.txt рядом с программой." FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="4,0"/>
       </StackPanel>
     </Grid></ScrollViewer>
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">

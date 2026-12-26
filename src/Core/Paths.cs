@@ -6,7 +6,7 @@ static class Paths
     public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Govori");
 
     /// Модель лежит в ProgramData: sherpa-onnx принимает пути в ANSI-кодировке,
-    /// и профиль вида C:\Users\Миша сломал бы загрузку на нерусской Windows.
+    /// и профиль вида C:\Users\Иван сломал бы загрузку на нерусской Windows.
     public static readonly string Shared = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Govori");
 
     public static string Settings => Path.Combine(Data, "settings.json");

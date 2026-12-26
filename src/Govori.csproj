@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Govori</AssemblyName>
     <RootNamespace>Govori</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>Говори</Product>
     <Description>Голосовой ввод для Windows</Description>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
@@ -26,6 +26,7 @@
     <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
     <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
     <Resource Include="Assets/app.ico;Assets/app.png" />
+    <None Include="Govori.licenses.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets/silero_vad.onnx" LogicalName="silero_vad.onnx" />
   </ItemGroup>
 </Project>

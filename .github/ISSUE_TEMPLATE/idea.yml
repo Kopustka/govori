@@ -1,0 +1,8 @@
+name: Идея
+description: Чего не хватает
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: Что хочется, description: "Опишите ситуацию, в которой это пригодится" }
+    validations: { required: true }
