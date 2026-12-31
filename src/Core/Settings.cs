@@ -16,6 +16,7 @@ public class Settings
 {
     public string DictateKey { get; set; } = "Ctrl+Shift+Space";
     public string HistoryKey { get; set; } = "Ctrl+Shift+H";
+    public string PasteLastKey { get; set; } = "Ctrl+Alt+V";
     public string CopyLastKey { get; set; } = "Ctrl+Alt+C";
     public bool DoubleCtrl { get; set; }
     public string Microphone { get; set; } = "";

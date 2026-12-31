@@ -39,7 +39,7 @@ public partial class SettingsWindow : Window
         Flag(Dbl, S.DoubleCtrl, v => S.DoubleCtrl = v); Flag(Space, S.TrailingSpace, v => S.TrailingSpace = v);
         Flag(Cmd, S.VoiceCommands, v => S.VoiceCommands = v); Flag(Keep, S.KeepHistory, v => S.KeepHistory = v);
         Flag(Auto, Autostart.On, v => Autostart.On = v);
-        Keys(KDict, S.DictateKey, v => S.DictateKey = v); Keys(KHist, S.HistoryKey, v => S.HistoryKey = v); Keys(KCopy, S.CopyLastKey, v => S.CopyLastKey = v);
+        Keys(KDict, S.DictateKey, v => S.DictateKey = v); Keys(KHist, S.HistoryKey, v => S.HistoryKey = v); Keys(KPaste, S.PasteLastKey, v => S.PasteLastKey = v); Keys(KCopy, S.CopyLastKey, v => S.CopyLastKey = v);
 
         foreach (var r in S.Replacements) AddRow(r);
         AddRule.Click += (_, _) => { var r = new Replacement(); S.Replacements.Add(r); AddRow(r).Focus(); };
@@ -79,6 +79,7 @@ public partial class SettingsWindow : Window
         var bad = new List<string>();
         if (Busy.Contains(Hot.Dictate)) bad.Add(KeyCaps.PrettyAll(S.DictateKey));
         if (Busy.Contains(Hot.History)) bad.Add(KeyCaps.PrettyAll(S.HistoryKey));
+        if (Busy.Contains(Hot.PasteLast)) bad.Add(KeyCaps.PrettyAll(S.PasteLastKey));
         if (Busy.Contains(Hot.CopyLast)) bad.Add(KeyCaps.PrettyAll(S.CopyLastKey));
         KeyNote.SetResourceReference(TextBlock.ForegroundProperty, bad.Count > 0 ? "Danger" : "Text2");
         KeyNote.Text = bad.Count > 0 ? $"Уже занято другой программой: {string.Join(", ", bad)}. Выберите другое сочетание."

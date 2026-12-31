@@ -35,17 +35,19 @@ static class Paster
     static List<(uint Format, byte[] Data)> _old = new();
     static uint _targetPid;
     static TaskCompletionSource<bool>? _taken;   // true: текст прочитала сама целевая программа
-    static Task _restore = Task.CompletedTask;
+    static int _turn;   // номер вставки: новая отменяет отложенный возврат от прошлой
 
     /// false: вставить не вышло и буфер не изменён, текст можно напечатать.
     public static async Task<bool> PasteAsync(string text, nint target, Func<bool> pressPaste)
     {
-        await _restore;
         _wnd ??= Create();
         if (!await OpenAsync()) return false;
         try
         {
-            if (Snapshot() is not { } old) return false;
+            // Вторая вставка подряд: в буфере ещё наш текст, а настоящее содержимое уже сохранено.
+            bool again = _text != null && GetClipboardOwner() == _wnd.Handle;
+            if ((again ? _old : Snapshot()) is not { } old) return false;
+            _turn++;
             _old = old; _text = text.Replace("\r\n", "\n").Replace("\n", "\r\n");
             GetWindowThreadProcessId(target, out _targetPid);
             _taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -65,7 +67,7 @@ static class Paster
         }
         if (!taken.IsCompleted) { await RestoreAsync(0); return false; }   // эта программа не понимает Ctrl+V
         // Если буфер первым прочитал кто-то посторонний, целевой программе нужно время.
-        _restore = RestoreAsync(taken.Result ? 400 : 2500);
+        _ = RestoreAsync(taken.Result ? 400 : 2500);
         return true;
     }
 
@@ -107,10 +109,11 @@ static class Paster
 
     static async Task RestoreAsync(int delay)
     {
+        int turn = _turn;
         if (delay > 0) await Task.Delay(delay);
-        if (_text == null) return;
+        if (_text == null || turn != _turn) return;
         if (GetClipboardOwner() != _wnd!.Handle) { Forget(); return; }   // пользователь уже скопировал другое
-        if (await OpenAsync()) try { PutBack(); } finally { CloseClipboard(); }
+        if (await OpenAsync()) try { if (turn == _turn) PutBack(); } finally { CloseClipboard(); }
     }
 
     static void PutBack()

@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Govori</AssemblyName>
     <RootNamespace>Govori</RootNamespace>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <Product>Говори</Product>
     <Description>Голосовой ввод для Windows</Description>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>

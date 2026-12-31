@@ -35,6 +35,7 @@
           <ui:Row Title="Enter или пробел заканчивают запись" Hint="Текст вставится сразу, галочку нажимать не нужно."><CheckBox x:Name="Fin" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Двойное нажатие Ctrl" Hint="Ещё один способ начать диктовку, как на Mac."><CheckBox x:Name="Dbl" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Открыть историю"><ui:HotkeyBox x:Name="KHist"/></ui:Row>
+          <ui:Row Title="Вставить последний текст" Hint="Сразу туда, где стоит курсор. Копировать не нужно."><ui:HotkeyBox x:Name="KPaste"/></ui:Row>
           <ui:Row Title="Скопировать последний текст"><ui:HotkeyBox x:Name="KCopy"/></ui:Row>
         </StackPanel></Border>
         <TextBlock x:Name="KeyNote" FontSize="12.5" TextWrapping="Wrap" Margin="4,0" Foreground="{DynamicResource Text2}"/>

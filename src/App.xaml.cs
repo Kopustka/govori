@@ -54,11 +54,11 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e) { Paster.RestoreNow(); _rec.Dispose(); _tray?.Dispose(); base.OnExit(e); }
 
     // ---- клавиши ----
-    void UnbindKeys() { _keys.Clear(Hot.Dictate); _keys.Clear(Hot.History); _keys.Clear(Hot.CopyLast); _keys.SetDoubleCtrl(false); }
+    void UnbindKeys() { _keys.Clear(Hot.Dictate); _keys.Clear(Hot.History); _keys.Clear(Hot.PasteLast); _keys.Clear(Hot.CopyLast); _keys.SetDoubleCtrl(false); }
     void BindKeys()
     {
         var s = Settings.Current; SettingsWindow.Busy.Clear();
-        foreach (var (h, k) in new[] { (Hot.Dictate, s.DictateKey), (Hot.History, s.HistoryKey), (Hot.CopyLast, s.CopyLastKey) })
+        foreach (var (h, k) in new[] { (Hot.Dictate, s.DictateKey), (Hot.History, s.HistoryKey), (Hot.PasteLast, s.PasteLastKey), (Hot.CopyLast, s.CopyLastKey) })
             if (!_keys.Set(h, k)) SettingsWindow.Busy.Add(h);
         _keys.SetDoubleCtrl(s.DoubleCtrl);
         _tray.Tip(s.DictateKey.Length > 0 ? $"Говори: {KeyCaps.PrettyAll(s.DictateKey)}" : "Говори");
@@ -74,6 +74,7 @@ public partial class App : Application
                 else if (_state == State.Idle && Start()) { _holdVk = vk; _upTicks = 0; _pressedAt = _downAt = Environment.TickCount64; }
                 break;
             case Hot.History: OpenHistory(); break;
+            case Hot.PasteLast: _ = PasteLastAsync(); break;
             case Hot.CopyLast: CopyLast(); break;
             case Hot.Escape: Cancel(); break;
             // Пока сочетание диктовки зажато, запись закончит его отпускание.
@@ -182,6 +183,17 @@ public partial class App : Application
         }
     }
 
+    /// Последний текст сразу в активное окно, буфер обмена остаётся прежним.
+    async Task PasteLastAsync()
+    {
+        if (_state != State.Idle) return;
+        if (History.LastText is not { } t) { _overlay.Message("Ещё нет диктовок", "IcClock", "Text2", 1.6); return; }
+        _state = State.Finishing;   // второе нажатие не вклинится в ещё не законченную вставку
+        try { await PutAsync(t, false); }
+        catch (Exception e) { Paths.LogError("paste-last", e); }
+        finally { _state = State.Idle; }
+    }
+
     void CopyLast()
     {
         if (_state != State.Idle) return;
@@ -241,6 +253,7 @@ public partial class App : Application
             case "--stop": _ = StopAsync(); break;
             case "--cancel": Cancel(); break;
             case "--history": OpenHistory(); break;
+            case "--paste-last": _ = PasteLastAsync(); break;
             case "--copy-last": CopyLast(); break;
             case "--settings": OpenSettings(); break;
             case "--quit": Shutdown(); break;
