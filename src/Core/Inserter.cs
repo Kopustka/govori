@@ -7,6 +7,7 @@ public enum InsertResult { Inserted, Copied, CopiedElevated, Failed }
 static class Inserter
 {
     const ushort Shift = 0x10, Ctrl = 0x11, Enter = 0x0D;
+    const int Batch = 30;   // столько букв уходит одним вызовом, это всегда мгновенно
 
     public static async Task<InsertResult> InsertAsync(string text, InsertMode mode)
     {
@@ -18,7 +19,9 @@ static class Inserter
             return Copy(text) ? InsertResult.CopiedElevated : InsertResult.Failed;
 
         await ModifiersUpAsync();
-        if (mode == InsertMode.Paste && await PasteAsync(text)) return InsertResult.Inserted;
+        // Программа перерисовывает поле на каждую букву, и длинный текст появлялся бы кусками.
+        bool paste = mode == InsertMode.Paste || mode == InsertMode.Type && text.Length > Batch;
+        if (paste && await Paster.PasteAsync(text, fg, () => PressPaste(cls))) return InsertResult.Inserted;
         if (await TypeAsync(text)) return InsertResult.Inserted;
         return Copy(text) ? InsertResult.Copied : InsertResult.Failed;
     }
@@ -56,7 +59,7 @@ static class Inserter
                 q.Add(Key(Shift, false)); q.Add(Key(Enter, false)); q.Add(Key(Enter, true)); q.Add(Key(Shift, true));
             }
             else { q.Add(Char(c, false)); q.Add(Char(c, true)); }
-            if (q.Count >= 60)
+            if (q.Count >= Batch * 2)
             {
                 if (!Send(q.ToArray())) return false;
                 q.Clear();
@@ -66,26 +69,11 @@ static class Inserter
         return q.Count == 0 || Send(q.ToArray());
     }
 
-    static async Task<bool> PasteAsync(string text)
+    static bool PressPaste(string cls)
     {
-        string? old = null;
-        try
-        {
-            var cur = Clipboard.GetDataObject();
-            if (cur != null && cur.GetFormats(false).Length > 0)
-            {
-                old = Clipboard.ContainsText() ? Clipboard.GetText() : null;
-                if (old == null) return false;   // картинка или файлы: не трогаем, печатаем
-            }
-            var d = new DataObject(DataFormats.UnicodeText, text);
-            d.SetData("ExcludeClipboardContentFromMonitorProcessing", new System.IO.MemoryStream(new byte[4]));
-            Clipboard.SetDataObject(d, true);
-        }
-        catch { return false; }
-        if (!Send(Key(Ctrl, false), Key(0x56, false), Key(0x56, true), Key(Ctrl, true))) return false;
-        await Task.Delay(700);
-        try { if (Clipboard.ContainsText() && Clipboard.GetText() == text) { if (old != null) Clipboard.SetDataObject(old, true); else Clipboard.Clear(); } } catch { }
-        return true;
+        // В этих терминалах Ctrl+V не вставляет.
+        var (mod, key) = cls is "PuTTY" or "mintty" ? (Shift, (ushort)0x2D) : (Ctrl, (ushort)0x56);
+        return Send(Key(mod, false), Key(key, false), Key(key, true), Key(mod, true));
     }
 
     static INPUT Key(ushort vk, bool up) => new() { Type = 1, U = { K = { Vk = vk, Flags = up ? 2u : 0 } } };

@@ -32,7 +32,7 @@ public partial class SettingsWindow : Window
         Pick(Silence, new() { ("Через 10 секунд", 10), ("Через 30 секунд", 30), ("Через минуту", 60), ("Никогда", 0) }, S.SilenceStopSec, v => S.SilenceStopSec = v);
         Pick(Look, new() { ("Как в системе", AppTheme.System), ("Светлое", AppTheme.Light), ("Тёмное", AppTheme.Dark) }, S.Theme, v => { S.Theme = v; Theme.Apply(); });
         Pick(Unload, new() { ("Через минуту", 1), ("Через 5 минут", 5), ("Через 30 минут", 30), ("Никогда", 0) }, S.UnloadMinutes, v => S.UnloadMinutes = v);
-        Pick(Ins, new() { ("Печатать в активное окно", InsertMode.Type), ("Вставлять через буфер", InsertMode.Paste), ("Только копировать", InsertMode.CopyOnly) }, S.Insert, v => S.Insert = v);
+        Pick(Ins, new() { ("Вставлять автоматически", InsertMode.Type), ("Всегда через буфер", InsertMode.Paste), ("Печатать по буквам", InsertMode.Keys), ("Только копировать", InsertMode.CopyOnly) }, S.Insert, v => S.Insert = v);
         Pick(Limit, new() { ("100 записей", 100), ("500 записей", 500), ("2000 записей", 2000) }, S.HistoryLimit, v => { S.HistoryLimit = v; History.Trim(); });
         Flag(Live, S.LivePreview, v => S.LivePreview = v); Flag(Snd, S.Sounds, v => S.Sounds = v);
         Flag(Fin, S.FinishKeys, v => S.FinishKeys = v); Flag(Send, S.AutoSend, v => S.AutoSend = v);

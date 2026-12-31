@@ -43,7 +43,7 @@
       <StackPanel x:Name="P2" Visibility="Collapsed">
         <TextBlock Style="{StaticResource H1}" Text="Текст"/>
         <Border Style="{StaticResource Group}"><StackPanel>
-          <ui:Row First="True" Title="Готовый текст" Hint="Если в какой-то программе текст печатается с ошибками, выберите вставку через буфер."><ComboBox x:Name="Ins"/></ui:Row>
+          <ui:Row First="True" Title="Готовый текст" Hint="Длинный текст вставляется целиком через буфер обмена, прежнее содержимое буфера возвращается."><ComboBox x:Name="Ins"/></ui:Row>
           <ui:Row Title="Сразу отправлять сообщение" Hint="После вставки программа сама нажмёт Enter. Перечитать текст перед отправкой не получится."><CheckBox x:Name="Send" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Пробел в конце" Hint="Чтобы следующая диктовка не слиплась с этой."><CheckBox x:Name="Space" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Голосовые команды" Hint="«Новая строка», «новый абзац», «new line», «new paragraph»."><CheckBox x:Name="Cmd" Style="{StaticResource Switch}"/></ui:Row>

@@ -6,7 +6,9 @@ namespace Govori.Core;
 
 public enum OverlayPlace { Bottom, Top, Caret }
 public enum AppTheme { System, Light, Dark }
-public enum InsertMode { Type, Paste, CopyOnly }
+/// Type: короткое печатается, длинное вставляется через буфер (имя осталось от 1.0, оно записано в настройках).
+/// Keys: всегда по буквам.
+public enum InsertMode { Type, Paste, CopyOnly, Keys }
 
 public class Replacement { public string From { get; set; } = ""; public string To { get; set; } = ""; }
 

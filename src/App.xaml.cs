@@ -16,7 +16,7 @@ public partial class App : Application
     Mutex? _mutex; HwndSource _src = null!; Hotkeys _keys = null!; Tray _tray = null!; OverlayWindow _overlay = null!;
     readonly Recorder _rec = new(); Session? _session; State _state;
     readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromMilliseconds(30) };
-    int _holdVk, _upTicks; long _pressedAt; HistoryWindow? _history; SettingsWindow? _settings; SetupWindow? _setup;
+    int _holdVk, _upTicks; long _downAt, _pressedAt; HistoryWindow? _history; SettingsWindow? _settings; SetupWindow? _setup;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -51,7 +51,7 @@ public partial class App : Application
         else OpenSettings();
     }
 
-    protected override void OnExit(ExitEventArgs e) { _rec.Dispose(); _tray?.Dispose(); base.OnExit(e); }
+    protected override void OnExit(ExitEventArgs e) { Paster.RestoreNow(); _rec.Dispose(); _tray?.Dispose(); base.OnExit(e); }
 
     // ---- клавиши ----
     void UnbindKeys() { _keys.Clear(Hot.Dictate); _keys.Clear(Hot.History); _keys.Clear(Hot.CopyLast); _keys.SetDoubleCtrl(false); }
@@ -71,7 +71,7 @@ public partial class App : Application
             case Hot.Dictate:
                 if (_holdVk != 0 && _state == State.Recording) break;   // автоповтор ещё не отпущенной клавиши
                 if (_state == State.Recording) _ = StopAsync();
-                else if (_state == State.Idle && Start()) { _holdVk = vk; _upTicks = 0; _pressedAt = Environment.TickCount64; }
+                else if (_state == State.Idle && Start()) { _holdVk = vk; _upTicks = 0; _pressedAt = _downAt = Environment.TickCount64; }
                 break;
             case Hot.History: OpenHistory(); break;
             case Hot.CopyLast: CopyLast(); break;
@@ -86,10 +86,14 @@ public partial class App : Application
     {
         if (_state != State.Recording) { _watch.Stop(); return; }
         // Отпускание засчитывается, если клавиша свободна два опроса подряд: так не мешает дребезг.
-        _upTicks = _holdVk != 0 && !Native.Down(_holdVk) ? _upTicks + 1 : 0;
+        bool down = _holdVk != 0 && Native.Down(_holdVk);
+        if (down) _downAt = Environment.TickCount64;
+        _upTicks = _holdVk != 0 && !down ? _upTicks + 1 : 0;
         if (_upTicks >= 2)
         {
-            bool held = Environment.TickCount64 - _pressedAt > 400; _holdVk = 0;
+            // Считается время, когда клавишу видели зажатой: первая капсула рисуется долго,
+            // и по часам короткое нажатие выглядело бы удержанием и обрывало запись.
+            bool held = _downAt - _pressedAt > 400; _holdVk = 0;
             if (held) { _ = StopAsync(); return; }
         }
         int quiet = Settings.Current.SilenceStopSec;
