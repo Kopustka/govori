@@ -2,7 +2,7 @@
         Title="Говори: диктовка" Width="560" Height="230" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" ShowActivated="False" Topmost="True" ResizeMode="NoResize"
         FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource Text}" UseLayoutRounding="True">
   <Grid>
-  <Grid x:Name="Root" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="28,20,28,32" Width="300" Opacity="0" RenderTransformOrigin=".5,1">
+  <Grid x:Name="Root" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="28,20,28,32" Width="336" Opacity="0" RenderTransformOrigin=".5,1">
     <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="Sc" ScaleX=".92" ScaleY=".92"/><TranslateTransform x:Name="Tr" Y="14"/></TransformGroup></Grid.RenderTransform>
     <Border CornerRadius="26" Background="#FF000000" Margin="1"><Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity=".34"/></Border.Effect><Border.CacheMode><BitmapCache/></Border.CacheMode></Border>
     <Border CornerRadius="26" Background="{DynamicResource Glass}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1">
@@ -15,6 +15,7 @@
             <DockPanel x:Name="Live" Margin="7,0">
               <Button x:Name="CancelBtn" DockPanel.Dock="Left" Style="{StaticResource Round}" ToolTip="Отменить (Esc)" AutomationProperties.Name="Отменить"><Path Style="{StaticResource Icon}" Data="{StaticResource IcX}"/></Button>
               <Button x:Name="DoneBtn" DockPanel.Dock="Right" Style="{StaticResource Round}" Background="{DynamicResource Accent}" Foreground="{DynamicResource OnAccent}" ToolTip="Готово (Enter или пробел)" AutomationProperties.Name="Готово"><Path Style="{StaticResource Icon}" StrokeThickness="2" Data="{StaticResource IcCheck}"/></Button>
+              <Button x:Name="PolishBtn" DockPanel.Dock="Right" Style="{StaticResource Round}" Margin="0,0,6,0" ToolTip="Причесать и вставить (Tab)" AutomationProperties.Name="Причесать и вставить"><Path Style="{StaticResource Icon}" Stroke="{DynamicResource AccentHi}" Data="{StaticResource IcSpark}"/></Button>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
                 <TextBlock x:Name="LangText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentHi}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="Clock" FontSize="13" Foreground="{DynamicResource Text2}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/></StackPanel>

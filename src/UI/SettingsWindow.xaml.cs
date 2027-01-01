@@ -14,7 +14,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent(); Win.Setup(this, 40);
-        var nav = new[] { N0, N1, N2, N3, N4 }; var pages = new[] { P0, P1, P2, P3, P4 };
+        var nav = new[] { N0, N1, N2, N5, N3, N4 }; var pages = new[] { P0, P1, P2, P5, P3, P4 };
         for (int i = 0; i < nav.Length; i++)
         {
             int n = i;
@@ -47,8 +47,40 @@ public partial class SettingsWindow : Window
         ClearBtn.Click += (_, _) => { if (!sure) { sure = true; ClearBtn.Content = "Точно удалить всё?"; } else { History.Clear(); sure = false; ClearState(); } };
         ClearBtn.LostKeyboardFocus += (_, _) => { if (sure) { sure = false; ClearState(); } };
         ClearState(); OpenHist.Click += (_, _) => HistoryRequested?.Invoke();
+        SaveKey.Click += async (_, _) => await SaveKeyAsync(); KeyBox.KeyDown += async (_, e) => { if (e.Key == Key.Enter) await SaveKeyAsync(); };
+        DropKey.Click += (_, _) => { Polisher.Key = ""; KeyNoteSet(null); KeyView(); };
+        GetKey.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://console.groq.com/keys") { UseShellExecute = true }); } catch (Exception x) { Paths.LogError("browser", x); KeyNoteSet("Откройте в браузере: console.groq.com/keys", "Text2"); } };
+        KeyView();
         Ver.Text = GetType().Assembly.GetName().Version!.ToString(3);
         _ready = true; ShowKeyErrors();
+    }
+
+    void KeyView()
+    {
+        bool on = Polisher.HasKey;
+        KeyRow.Hint = on ? "Ключ добавлен и зашифрован на этом компьютере." : "Каждый пользуется своим ключом. Он хранится зашифрованным на этом компьютере.";
+        DropKey.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        KeyBox.Visibility = SaveKey.Visibility = KeyHelp.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        KeyForm.Visibility = on && KeyState.Visibility != Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+    void KeyNoteSet(string? text, string brush = "Danger")
+    {
+        KeyState.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible; KeyState.Text = text ?? "";
+        KeyState.SetResourceReference(TextBlock.ForegroundProperty, brush);
+    }
+    async Task SaveKeyAsync()
+    {
+        var k = KeyBox.Text.Trim();
+        if (k.Length == 0) { KeyNoteSet("Вставьте ключ в это поле."); return; }
+        if (!SaveKey.IsEnabled) return;
+        SaveKey.IsEnabled = false; KeyNoteSet("Проверяю…", "Text2");
+        var f = await Polisher.CheckAsync(k); SaveKey.IsEnabled = true;
+        if (f == PolishFail.BadKey) { KeyNoteSet("Groq не принял этот ключ. Скопируйте его целиком, он начинается с gsk_."); return; }
+        try { Polisher.Key = k; } catch (Exception x) { Paths.LogError("polish-key", x); KeyNoteSet("Windows не смогла зашифровать ключ, он не сохранён."); return; }
+        KeyBox.Clear();
+        if (f == PolishFail.None) KeyNoteSet("Ключ работает. Во время записи нажмите Tab.", "Good");
+        else KeyNoteSet("Ключ сохранён, но проверить его не удалось: нет связи с Groq.", "Text2");
+        KeyView();
     }
 
     void ClearState()
@@ -103,7 +135,7 @@ public partial class SettingsWindow : Window
         return a;
     }
 
-    internal void Page(int i) => new[] { N0, N1, N2, N3, N4 }[i].IsChecked = true;
+    internal void Page(int i) => new[] { N0, N1, N2, N5, N3, N4 }[i].IsChecked = true;
 }
 
 static class Autostart

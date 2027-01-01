@@ -11,13 +11,13 @@ public partial class HistoryWindow : Window
     record Item(HistoryEntry E)
     {
         public string OneLine { get; } = E.Text.Replace("\n\n", " ¶ ").Replace('\n', ' ').Trim();
-        public string Meta { get; } = When(E.Time) + (E.App.Length > 0 ? "  ·  " + E.App : "");
+        public string Meta { get; } = When(E.Time) + (E.App.Length > 0 ? "  ·  " + E.App : "") + (E.Raw != null ? "  ·  причёсано" : "");
         static readonly System.Globalization.CultureInfo Ru = new("ru-RU");
         static string When(DateTime t) => (DateTime.Today - t.Date).Days switch
         { 0 => "Сегодня, " + t.ToString("HH:mm"), 1 => "Вчера, " + t.ToString("HH:mm"), _ => t.ToString(t.Year == DateTime.Today.Year ? "d MMMM, HH:mm" : "d MMMM yyyy, HH:mm", Ru) };
     }
 
-    nint _target; bool _closing;
+    nint _target; bool _closing; UIElement[] _rawHint = [];
     public event Action<string, nint>? Insert;
     public event Action? Copied;
 
@@ -28,12 +28,15 @@ public partial class HistoryWindow : Window
         Deactivated += (_, _) => Close2(false);
         List.MouseDoubleClick += (_, e) => { if (ItemsControl.ContainerFromElement(List, (DependencyObject)e.OriginalSource) is ListBoxItem) Use(); };
         Closing += (_, _) => _closing = true;
-        foreach (var (k, t) in new[] { ("Enter", "вставить"), ("Ctrl+C", "скопировать"), ("Delete", "удалить") })
+        foreach (var (k, t) in new[] { ("Enter", "вставить"), ("Shift+Enter", "как сказано"), ("Ctrl+C", "скопировать"), ("Delete", "удалить") })
         {
             var c = new KeyCaps { Scale = .86, Margin = new(16, 0, 6, 0) }; c.Show(k);
             var tb = new TextBlock { Text = t, FontSize = 12, VerticalAlignment = VerticalAlignment.Center }; tb.SetResourceReference(TextBlock.ForegroundProperty, "Text2");
             Hints.Children.Add(c); Hints.Children.Add(tb);
+            if (k == "Shift+Enter") { _rawHint = new UIElement[] { c, tb }; }
         }
+        List.SelectionChanged += (_, _) => { foreach (var x in _rawHint) x.Visibility = List.SelectedItem is Item { E.Raw: not null } ? Visibility.Visible : Visibility.Collapsed; };
+        foreach (var x in _rawHint) x.Visibility = Visibility.Collapsed;
         Fill();
     }
 
@@ -72,7 +75,7 @@ public partial class HistoryWindow : Window
 
     public static string Plural(int n, string a, string b, string c) => (n % 100) is >= 11 and <= 14 ? c : (n % 10) switch { 1 => a, >= 2 and <= 4 => b, _ => c };
 
-    void Use() { if (List.SelectedItem is Item i) { var t = _target; Close2(); Insert?.Invoke(i.E.Text, t); } }
+    void Use(bool raw = false) { if (List.SelectedItem is Item i) { var t = _target; Close2(); Insert?.Invoke(raw && i.E.Raw != null ? i.E.Raw : i.E.Text, t); } }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
@@ -84,7 +87,7 @@ public partial class HistoryWindow : Window
             case Key.Up when n > 0: Move(-1); break;
             case Key.PageDown when n > 0: Move(5); break;
             case Key.PageUp when n > 0: Move(-5); break;
-            case Key.Enter: Use(); break;
+            case Key.Enter: Use(Keyboard.Modifiers == ModifierKeys.Shift); break;
             case Key.C when Keyboard.Modifiers == ModifierKeys.Control && Query.SelectionLength == 0:
                 if (List.SelectedItem is Item c && Inserter.Copy(c.E.Text)) { Close2(); Copied?.Invoke(); } break;
             case Key.Delete when Query.CaretIndex == Query.Text.Length && Query.SelectionLength == 0:

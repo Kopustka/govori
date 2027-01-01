@@ -7,6 +7,7 @@
       <RadioButton x:Name="N0" Style="{StaticResource Nav}" Tag="{StaticResource IcMic}" Content="Диктовка" IsChecked="True"/>
       <RadioButton x:Name="N1" Style="{StaticResource Nav}" Tag="{StaticResource IcKeys}" Content="Клавиши"/>
       <RadioButton x:Name="N2" Style="{StaticResource Nav}" Tag="{StaticResource IcText}" Content="Текст"/>
+      <RadioButton x:Name="N5" Style="{StaticResource Nav}" Tag="{StaticResource IcSpark}" Content="Причёсывание"/>
       <RadioButton x:Name="N3" Style="{StaticResource Nav}" Tag="{StaticResource IcClock}" Content="История"/>
       <RadioButton x:Name="N4" Style="{StaticResource Nav}" Tag="{StaticResource IcInfo}" Content="О программе"/>
     </StackPanel></Border>
@@ -55,6 +56,25 @@
           <Button x:Name="AddRule" HorizontalAlignment="Left" Padding="8,4,12,5"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Icon}" Data="{StaticResource IcPlus}"/><TextBlock Text="Добавить замену" Margin="5,0,0,1" VerticalAlignment="Center"/></StackPanel></Button></StackPanel></Border>
       </StackPanel>
 
+      <StackPanel x:Name="P5" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource H1}" Text="Причёсывание"/>
+        <TextBlock Text="Убирает воду и повторы, длинный текст делит на абзацы и списки. Во время записи нажмите Tab или кнопку со звёздочкой вместо Enter." FontSize="13" Foreground="{DynamicResource Text2}" Margin="2,-4,0,14" TextWrapping="Wrap"/>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row x:Name="KeyRow" First="True" Title="Ключ Groq"><Button x:Name="DropKey" Content="Удалить" Foreground="{DynamicResource Danger}"/></ui:Row>
+          <StackPanel x:Name="KeyForm" Margin="16,0,16,14">
+            <DockPanel><Button x:Name="SaveKey" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Сохранить" Margin="10,0,0,0"/>
+              <TextBox x:Name="KeyBox" AutomationProperties.Name="Ключ Groq"/></DockPanel>
+            <TextBlock x:Name="KeyState" FontSize="12.5" TextWrapping="Wrap" Margin="2,8,0,0" Visibility="Collapsed"/>
+          </StackPanel>
+        </StackPanel></Border>
+        <StackPanel x:Name="KeyHelp">
+          <TextBlock Style="{StaticResource H2}" Text="Как получить ключ бесплатно"/>
+          <TextBlock FontSize="13" LineHeight="21" TextWrapping="Wrap" Margin="2,0,0,12"><Run Text="1. Откройте страницу ключей и войдите в аккаунт Groq."/><LineBreak/><Run Text="2. Нажмите Create API Key и назовите его, например, Govori."/><LineBreak/><Run Text="3. Скопируйте ключ, он начинается с gsk_, и вставьте сюда."/></TextBlock>
+          <Button x:Name="GetKey" Content="Открыть страницу ключей" HorizontalAlignment="Left" Margin="0,0,0,16"/>
+        </StackPanel>
+        <TextBlock Text="По этой команде текст диктовки отправляется в Groq. Звук остаётся на компьютере. Если текст не отправлять, программа работает без интернета, как раньше." FontSize="12.5" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="2,0"/>
+      </StackPanel>
+
       <StackPanel x:Name="P3" Visibility="Collapsed">
         <TextBlock Style="{StaticResource H1}" Text="История"/>
         <Border Style="{StaticResource Group}"><StackPanel>
@@ -70,7 +90,7 @@
         <Border Style="{StaticResource Group}"><StackPanel>
           <ui:Row First="True" Title="Версия"><TextBlock x:Name="Ver" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
           <ui:Row Title="Модель" Hint="Русский и английский, переключать ничего не нужно. Работает без интернета."><TextBlock Text="GigaAM v4 RU-EN" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
-          <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере и никуда не отправляется. Интернет нужен один раз, чтобы скачать модель."/>
+          <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере, звук никуда не отправляется. Текст уходит в Groq, только если вы сами нажали «Причесать»."/>
         </StackPanel></Border>
         <TextBlock Text="Открытый код: github.com/Kopustka/govori, лицензия MIT. Использует GigaAM, sherpa-onnx, ONNX Runtime, Silero VAD и NAudio. Полные тексты лицензий лежат в файле Govori.licenses.txt рядом с программой." FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="4,0"/>
       </StackPanel>

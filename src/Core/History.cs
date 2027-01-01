@@ -7,6 +7,8 @@ public class HistoryEntry
     public DateTime Time { get; set; }
     public string Text { get; set; } = "";
     public string App { get; set; } = "";
+    /// Что было сказано на самом деле, если текст причёсан.
+    public string? Raw { get; set; }
 }
 
 /// История хранится только на этом компьютере, новые записи сверху.
@@ -30,11 +32,11 @@ public static class History
         return new();
     }
 
-    public static void Add(string text, string app)
+    public static void Add(string text, string app, string? raw = null)
     {
         LastText = text;
         if (!Settings.Current.KeepHistory) return;
-        _items.Insert(0, new() { Time = DateTime.Now, Text = text, App = app });
+        _items.Insert(0, new() { Time = DateTime.Now, Text = text, App = app, Raw = raw });
         Trim();
         Save();
     }

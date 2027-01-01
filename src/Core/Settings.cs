@@ -27,6 +27,10 @@ public class Settings
     public bool FinishKeys { get; set; } = true;
     /// После вставки нажать Enter, чтобы сообщение ушло сразу.
     public bool AutoSend { get; set; }
+    /// Ключ Groq, зашифрованный Windows. Адрес и модель пустые: берутся значения из Polisher.
+    public string PolishKey { get; set; } = "";
+    public string PolishUrl { get; set; } = "";
+    public string PolishModel { get; set; } = "";
     public bool TrailingSpace { get; set; } = true;
     public bool VoiceCommands { get; set; } = true;
     public bool LivePreview { get; set; } = true;

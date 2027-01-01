@@ -8,6 +8,7 @@
 Press Ctrl+Shift+Space, speak, press Enter. Punctuated text appears at the cursor in whatever app is open.
 
 - Audio never leaves the computer and is never written to disk.
+- Optional cleanup: press Tab instead of Enter and a language model removes filler and structures long text. It needs your own free [Groq](https://console.groq.com/keys) key and sends only the text, only when you ask.
 - CPU only. The model loads when you start speaking and unloads after 5 idle minutes.
 - Searchable history: Ctrl+Shift+H, then Enter to insert or Ctrl+C to copy.
 - Scriptable from the command line, for example `Govori.exe --toggle`.
@@ -20,7 +21,7 @@ Windows 10 or 11, 64-bit, about 450 MB of disk space.
 
 1. Get `Govori-Setup.exe` from the [latest release](https://github.com/Kopustka/govori/releases/latest). No admin rights needed.
 2. The app is not code-signed, so Windows may warn you. Choose "More info", then "Run anyway".
-3. On first launch it downloads the speech model once, 247 MB. After that it works offline.
+3. On first launch it downloads the speech model once, 247 MB. After that dictation works offline.
 
 To update, run the small `Govori-Patch-<version>.exe` from the release.
 

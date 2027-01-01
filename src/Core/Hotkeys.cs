@@ -3,7 +3,7 @@ using System.Windows.Interop;
 using static Govori.Core.Native;
 namespace Govori.Core;
 
-public enum Hot { Dictate = 1, History, CopyLast, Escape, FinishEnter, FinishSpace, PasteLast }
+public enum Hot { Dictate = 1, History, CopyLast, Escape, FinishEnter, FinishSpace, PasteLast, FinishPolish }
 
 /// Сочетания через RegisterHotKey: без перехвата клавиатуры, поэтому антивирусы не ругаются.
 /// Двойной Ctrl слушается через Raw Input и только если включён.

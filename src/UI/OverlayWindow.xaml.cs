@@ -12,7 +12,7 @@ public partial class OverlayWindow : Window
     readonly DispatcherTimer _tick = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
     readonly DispatcherTimer _hide = new();
     DateTime _started; int _gen; nint _h;
-    public event Action? Cancelled, Done;
+    public event Action? Cancelled, Done, Polish;
 
     static bool Motion => SystemParameters.ClientAreaAnimation;
     static readonly IEasingFunction Out = new ExponentialEase { Exponent = 6, EasingMode = EasingMode.EaseOut };
@@ -23,6 +23,7 @@ public partial class OverlayWindow : Window
         _tick.Tick += (_, _) => { Wave.Tick(); if (!Wave.Busy) SetClock(DateTime.UtcNow - _started); };
         _hide.Tick += (_, _) => { _hide.Stop(); Dismiss(); };
         CancelBtn.Click += (_, _) => Cancelled?.Invoke();
+        PolishBtn.Click += (_, _) => Polish?.Invoke();
         DoneBtn.Click += (_, _) => Done?.Invoke();
         SourceInitialized += (_, _) =>
         {
@@ -40,9 +41,9 @@ public partial class OverlayWindow : Window
         _gen++; _hide.Stop(); _started = DateTime.UtcNow; SetClock(TimeSpan.Zero);
         Draft.Text = ""; LangText.Text = "";
         TextHost.BeginAnimation(HeightProperty, null); TextHost.Height = 0;
-        Root.BeginAnimation(WidthProperty, null); Root.Width = 300;
+        Root.BeginAnimation(WidthProperty, null); Root.Width = 336;
         Live.Visibility = Visibility.Visible; Note.Visibility = Visibility.Collapsed; Live.Opacity = 1;
-        CancelBtn.IsEnabled = DoneBtn.IsEnabled = true;
+        CancelBtn.IsEnabled = DoneBtn.IsEnabled = PolishBtn.IsEnabled = true;
         Wave.Reset(); Appear(); _tick.Start();
     }
 
@@ -57,7 +58,10 @@ public partial class OverlayWindow : Window
         Go(Root, WidthProperty, 460, 320); Go(TextHost, HeightProperty, h, 320);
     }
 
-    public void Process() { Wave.Busy = true; DoneBtn.IsEnabled = CancelBtn.IsEnabled = false; }
+    public void Process() { Wave.Busy = true; DoneBtn.IsEnabled = PolishBtn.IsEnabled = CancelBtn.IsEnabled = false; }
+
+    /// Текст готов и правится в сети. Крестик и Esc вставят его как есть.
+    public void Polishing() { LangText.Text = ""; Clock.Text = "Причёсываю…"; CancelBtn.IsEnabled = true; }
 
     public void Message(string text, string icon, string brush, double seconds)
     {

@@ -37,7 +37,7 @@ public partial class App : Application
         _src.AddHook((nint h, int m, nint w, nint l, ref bool handled) => { if (m == 0x1A) Theme.Apply(); return 0; });
         _keys = new Hotkeys(_src); _keys.Pressed += OnKey;
         _tray = new Tray(_src); _tray.Click += Toggle; _tray.Menu += ShowMenu;
-        _overlay = new OverlayWindow(); _overlay.Cancelled += Cancel; _overlay.Done += () => _ = StopAsync();
+        _overlay = new OverlayWindow(); _overlay.Cancelled += Cancel; _overlay.Done += () => _ = StopAsync(); _overlay.Polish += () => _ = StopAsync(true);
         _watch.Tick += Watch;
         _rec.Chunk += (x, v) => { _session?.Push(x); Dispatcher.BeginInvoke(() => _overlay.Level(v)); };
         _rec.Failed += x => Dispatcher.BeginInvoke(() => { Paths.LogError("mic", x); _ = StopAsync(); });
@@ -77,6 +77,7 @@ public partial class App : Application
             case Hot.PasteLast: _ = PasteLastAsync(); break;
             case Hot.CopyLast: CopyLast(); break;
             case Hot.Escape: Cancel(); break;
+            case Hot.FinishPolish: if (_holdVk == 0) _ = StopAsync(true); break;
             // Пока сочетание диктовки зажато, запись закончит его отпускание.
             case Hot.FinishEnter or Hot.FinishSpace: if (_holdVk == 0) _ = StopAsync(); break;
         }
@@ -129,24 +130,27 @@ public partial class App : Application
         _keys.Set(Hot.Escape, "Escape");
         if (!Settings.Current.FinishKeys) return;
         _keys.Set(Hot.FinishEnter, "Return"); _keys.Set(Hot.FinishSpace, "Space");
+        if (Polisher.HasKey) _keys.Set(Hot.FinishPolish, "Tab");
     }
 
     /// Клавиши возвращаются только после отпускания: иначе автоповтор зажатого Enter
     /// ушёл бы в чат и отправил недописанное сообщение.
     async Task FreeKeysAsync()
     {
-        for (int i = 0; i < 100 && (Native.Down(0x1B) || Native.Down(0x0D) || Native.Down(0x20)); i++) await Task.Delay(20);
+        for (int i = 0; i < 100 && (Native.Down(0x1B) || Native.Down(0x0D) || Native.Down(0x20) || Native.Down(0x09)); i++) await Task.Delay(20);
         if (_state == State.Recording) return;   // уже началась новая диктовка
-        _keys.Clear(Hot.Escape); _keys.Clear(Hot.FinishEnter); _keys.Clear(Hot.FinishSpace);
+        _keys.Clear(Hot.Escape); _keys.Clear(Hot.FinishEnter); _keys.Clear(Hot.FinishSpace); _keys.Clear(Hot.FinishPolish);
     }
 
+    CancellationTokenSource? _polish;
     void Cancel()
     {
+        _polish?.Cancel();   // во время правки Esc вставляет текст как есть
         if (_state != State.Recording) return;
         _state = State.Idle; _ = FreeKeysAsync(); _rec.Dispose(); _session?.Cancel(); _session = null; _overlay.Dismiss();
     }
 
-    async Task StopAsync()
+    async Task StopAsync(bool polish = false)
     {
         if (_state != State.Recording) return;
         _state = State.Finishing; _overlay.Process();
@@ -158,25 +162,43 @@ public partial class App : Application
             var text = TextPost.Apply(await ses.FinishAsync(), Settings.Current);
             await FreeKeysAsync();
             if (text.Trim().Length == 0) { _overlay.Message("Речь не распознана", "IcMic", "Text2", 1.8); return; }
-            await PutAsync(text, true);
+            string? raw = null, note = null;
+            if (polish)
+            {
+                var (better, fail) = await PolishAsync(text);
+                if (better != null) { raw = text; text = better; } else note = Polisher.Explain(fail);
+            }
+            await PutAsync(text, true, raw, note);
             Sounds.Stop();
         }
         catch (Exception e) { Paths.LogError("dictation", e); Sounds.Error(); _overlay.Message("Не получилось распознать", "IcWarn", "Danger", 3); }
         finally { _session = null; _state = State.Idle; await FreeKeysAsync(); }
     }
 
-    async Task PutAsync(string text, bool remember)
+    async Task<(string?, PolishFail)> PolishAsync(string text)
+    {
+        if (!Polisher.HasKey) return (null, PolishFail.NoKey);
+        using var c = _polish = new CancellationTokenSource();
+        _overlay.Polishing(); _keys.Set(Hot.Escape, "Escape");
+        try { return await Polisher.RunAsync(text, c.Token); }
+        finally { _polish = null; await FreeKeysAsync(); }
+    }
+
+    /// raw: исходный текст, если вставляется причёсанный. note: что сказать вместо «Вставлено».
+    async Task PutAsync(string text, bool remember, string? raw = null, string? note = null)
     {
         var s = Settings.Current;
-        if (remember) History.Add(text, Native.Describe(Native.GetForegroundWindow()).App);
+        if (remember) History.Add(text, Native.Describe(Native.GetForegroundWindow()).App, raw);
         bool send = remember && s.AutoSend && s.Insert != InsertMode.CopyOnly;
         bool space = s.TrailingSpace && !send && s.Insert != InsertMode.CopyOnly && !text.EndsWith('\n');
         switch (await Inserter.InsertAsync(space ? text + " " : text, s.Insert))
         {
+            case InsertResult.Inserted when note != null:
+                _overlay.Message(note, "IcInfo", "AccentHi", 3.5); break;
             case InsertResult.Inserted when send:
                 await Task.Delay(120);   // программе нужно успеть принять текст
                 Inserter.PressEnter(); _overlay.Message("Отправлено", "IcCheck", "Good", .9); break;
-            case InsertResult.Inserted: _overlay.Message("Вставлено", "IcCheck", "Good", .9); break;
+            case InsertResult.Inserted: _overlay.Message(raw != null ? "Причёсано и вставлено" : "Вставлено", raw != null ? "IcSpark" : "IcCheck", "Good", .9); break;
             case InsertResult.Copied: _overlay.Message("Скопировано в буфер", "IcCopy", "AccentHi", 1.8); break;
             case InsertResult.CopiedElevated: _overlay.Message("Окно с правами администратора. Нажмите Ctrl+V", "IcCopy", "AccentHi", 4); break;
             default: _overlay.Message("Текст сохранён в истории", "IcClock", "AccentHi", 3); break;
