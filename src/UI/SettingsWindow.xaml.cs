@@ -51,10 +51,22 @@ public partial class SettingsWindow : Window
         DropKey.Click += (_, _) => { Polisher.Key = ""; KeyNoteSet(null); KeyView(); };
         GetKey.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://console.groq.com/keys") { UseShellExecute = true }); } catch (Exception x) { Paths.LogError("browser", x); KeyNoteSet("Откройте в браузере: console.groq.com/keys", "Text2"); } };
         KeyView();
+        PromptBox.Text = Polisher.Prompt; PromptView();
+        PromptBox.TextChanged += (_, _) => { Polisher.Prompt = PromptBox.Text; PromptView(); };
+        PromptBox.LostKeyboardFocus += (_, _) => { Settings.Current.Save(); if (PromptBox.Text.Trim().Length == 0) PromptBox.Text = Polisher.Prompt; };
+        Closing += (_, _) => Settings.Current.Save();
+        // Замена через выделение, а не через Text: Ctrl+Z вернёт свою инструкцию.
+        ResetPrompt.Click += (_, _) => { PromptBox.SelectAll(); PromptBox.SelectedText = Polisher.DefaultPrompt; PromptBox.Select(0, 0); PromptBox.ScrollToHome(); Settings.Current.Save(); PromptBox.Focus(); };
         Ver.Text = GetType().Assembly.GetName().Version!.ToString(3);
         _ready = true; ShowKeyErrors();
     }
 
+    void PromptView()
+    {
+        bool own = Settings.Current.PolishPrompt.Length > 0;
+        PromptRow.Hint = own ? "Работает ваша инструкция. Изменения сохраняются сами." : "Сейчас стандартная. Меняйте прямо здесь, всё сохраняется само.";
+        ResetPrompt.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+    }
     void KeyView()
     {
         bool on = Polisher.HasKey;
@@ -135,6 +147,7 @@ public partial class SettingsWindow : Window
         return a;
     }
 
+    internal void PromptShot() { PromptBox.AppendText("\nДобавь в конце эмодзи."); Scroll.ScrollToEnd(); }
     internal void Page(int i) => new[] { N0, N1, N2, N5, N3, N4 }[i].IsChecked = true;
 }
 

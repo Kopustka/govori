@@ -82,6 +82,7 @@ static class Tools
             var h = new HistoryWindow(); h.Show(); await Wait(400); Save((FrameworkElement)h.Content, p + "history.png", null); h.Close();
             var w = new SettingsWindow(); w.Show();
             for (int i = 0; i < 6; i++) { w.Page(i); await Wait(350); Save((FrameworkElement)w.Content, p + "settings" + i + ".png", null); }
+            w.Page(3); w.PromptShot(); await Wait(350); Save((FrameworkElement)w.Content, p + "settings-prompt.png", null);
             w.Close();
             var u = new SetupWindow(); u.Show(); await Wait(300);
             if (!ModelStore.Ready) { u.Progress(96_000_000); await Wait(200); Save((FrameworkElement)u.Content, p + "setup.png", null); u.Ready(); }
