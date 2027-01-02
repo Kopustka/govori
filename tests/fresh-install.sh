@@ -1,7 +1,7 @@
 rm -f /tmp/.X9-lock /tmp/.X11-unix/X9; rm -rf /tmp/pulse-* /root/.config/pulse /p2
 export WINEDEBUG=-all WINEPREFIX=/p2 DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 WINEDLLOVERRIDES="winedbg.exe=" LANG=C.UTF-8 LC_ALL=C.UTF-8
-grep -q Миша /etc/passwd || echo 'Миша:x:0:0::/root:/bin/bash' | cat - /etc/passwd > /tmp/pw && cp /tmp/pw /etc/passwd
-export USER=Миша LOGNAME=Миша
+grep -q Иван /etc/passwd || echo 'Иван:x:0:0::/root:/bin/bash' | cat - /etc/passwd > /tmp/pw && cp /tmp/pw /etc/passwd
+export USER=Иван LOGNAME=Иван
 Xvfb :9 -screen 0 1600x1000x24 >/dev/null 2>&1 & sleep 1
 pulseaudio --start --exit-idle-time=-1 2>/dev/null; sleep 1; pactl info >/dev/null || echo NOPULSE; pactl load-module module-null-sink sink_name=mic >/dev/null; pactl set-default-source mic.monitor; pactl load-module module-null-sink sink_name=spk >/dev/null; pactl set-default-sink spk
 WINEDLLOVERRIDES='mscoree,mshtml,winedbg.exe=' timeout 45 wineboot -i >/dev/null 2>&1; echo boot $?; openbox >/dev/null 2>&1 &

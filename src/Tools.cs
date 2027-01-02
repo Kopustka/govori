@@ -63,7 +63,7 @@ static class Tools
         Directory.CreateDirectory(dir);
         History.Demo(new()
         {
-            new() { Time = DateTime.Now.AddMinutes(-4), App = "Telegram Desktop", Text = "Привет! Давай созвонимся завтра после обеда. I will send you the link in the morning." },
+            new() { Time = DateTime.Now.AddMinutes(-4), App = "Telegram Desktop", Raw = "…", Text = "Привет! Давай созвонимся завтра после обеда. I will send you the link in the morning." },
             new() { Time = DateTime.Now.AddMinutes(-31), App = "Visual Studio Code", Text = "Нужно сделать code review и смержить pull request в main до конца дня." },
             new() { Time = DateTime.Now.AddHours(-26), App = "Google Chrome", Text = "Основная идея доклада в том, что рынок меняется быстрее, чем компании успевают перестраиваться. Поэтому дальше я покажу три примера и на каждом разберу, что именно пошло не так, а что получилось хорошо." },
             new() { Time = DateTime.Now.AddDays(-3), App = "Microsoft Word", Text = "Let's start with the introduction and then move on to the main part." },
@@ -76,11 +76,12 @@ static class Tools
             var o = new OverlayWindow(); o.Listen(); o.DemoWave(); await Wait(500); Save(o.ShotRoot, p + "capsule.png", mode);
             o.Preview("Привет! Давай созвонимся завтра после обеда. I will send you the link in the morning, а документы пришлю сегодня вечером.", 'r'); await Wait(600); Save(o.ShotRoot, p + "capsule-text.png", mode);
             o.Process(); await Wait(400); Save(o.ShotRoot, p + "capsule-busy.png", mode);
+            o.Polishing(); await Wait(200); Save(o.ShotRoot, p + "capsule-polish.png", mode);
             o.Message("Вставлено", "IcCheck", "Good", 5); await Wait(500); Save(o.ShotRoot, p + "capsule-done.png", mode);
             o.Message("Окно с правами администратора. Нажмите Ctrl+V", "IcCopy", "AccentHi", 5); await Wait(500); Save(o.ShotRoot, p + "capsule-admin.png", mode); o.Close();
             var h = new HistoryWindow(); h.Show(); await Wait(400); Save((FrameworkElement)h.Content, p + "history.png", null); h.Close();
             var w = new SettingsWindow(); w.Show();
-            for (int i = 0; i < 5; i++) { w.Page(i); await Wait(350); Save((FrameworkElement)w.Content, p + "settings" + i + ".png", null); }
+            for (int i = 0; i < 6; i++) { w.Page(i); await Wait(350); Save((FrameworkElement)w.Content, p + "settings" + i + ".png", null); }
             w.Close();
             var u = new SetupWindow(); u.Show(); await Wait(300);
             if (!ModelStore.Ready) { u.Progress(96_000_000); await Wait(200); Save((FrameworkElement)u.Content, p + "setup.png", null); u.Ready(); }

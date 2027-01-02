@@ -11,10 +11,10 @@ ManifestDPIAware true
 !define MUI_ICON "src/Assets/app.ico"
 !define MUI_UNICON "src/Assets/app.ico"
 !define UN "Software\Microsoft\Windows\CurrentVersion\Uninstall\Govori"
-VIProductVersion "1.1.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Говори"
 VIAddVersionKey "FileDescription" "Установка Говори"
-VIAddVersionKey "FileVersion" "1.1.0"
+VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" ""
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Govori.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Запустить Говори"
@@ -34,7 +34,7 @@ Section
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Говори.lnk" "$INSTDIR\Govori.exe"
   WriteRegStr HKCU "${UN}" "DisplayName" "Говори"
-  WriteRegStr HKCU "${UN}" "DisplayVersion" "1.1.0"
+  WriteRegStr HKCU "${UN}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\Govori.exe"
   WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UN}" "NoModify" 1

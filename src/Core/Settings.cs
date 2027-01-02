@@ -6,7 +6,9 @@ namespace Govori.Core;
 
 public enum OverlayPlace { Bottom, Top, Caret }
 public enum AppTheme { System, Light, Dark }
-public enum InsertMode { Type, Paste, CopyOnly }
+/// Type: короткое печатается, длинное вставляется через буфер (имя осталось от 1.0, оно записано в настройках).
+/// Keys: всегда по буквам.
+public enum InsertMode { Type, Paste, CopyOnly, Keys }
 
 public class Replacement { public string From { get; set; } = ""; public string To { get; set; } = ""; }
 
@@ -14,6 +16,7 @@ public class Settings
 {
     public string DictateKey { get; set; } = "Ctrl+Shift+Space";
     public string HistoryKey { get; set; } = "Ctrl+Shift+H";
+    public string PasteLastKey { get; set; } = "Ctrl+Alt+V";
     public string CopyLastKey { get; set; } = "Ctrl+Alt+C";
     public bool DoubleCtrl { get; set; }
     public string Microphone { get; set; } = "";
@@ -24,6 +27,10 @@ public class Settings
     public bool FinishKeys { get; set; } = true;
     /// После вставки нажать Enter, чтобы сообщение ушло сразу.
     public bool AutoSend { get; set; }
+    /// Ключ Groq, зашифрованный Windows. Адрес и модель пустые: берутся значения из Polisher.
+    public string PolishKey { get; set; } = "";
+    public string PolishUrl { get; set; } = "";
+    public string PolishModel { get; set; } = "";
     public bool TrailingSpace { get; set; } = true;
     public bool VoiceCommands { get; set; } = true;
     public bool LivePreview { get; set; } = true;

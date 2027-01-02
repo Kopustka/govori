@@ -16,7 +16,7 @@ public partial class App : Application
     Mutex? _mutex; HwndSource _src = null!; Hotkeys _keys = null!; Tray _tray = null!; OverlayWindow _overlay = null!;
     readonly Recorder _rec = new(); Session? _session; State _state;
     readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromMilliseconds(30) };
-    int _holdVk, _upTicks; long _pressedAt; HistoryWindow? _history; SettingsWindow? _settings; SetupWindow? _setup;
+    int _holdVk, _upTicks; long _downAt, _pressedAt; HistoryWindow? _history; SettingsWindow? _settings; SetupWindow? _setup;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -37,7 +37,7 @@ public partial class App : Application
         _src.AddHook((nint h, int m, nint w, nint l, ref bool handled) => { if (m == 0x1A) Theme.Apply(); return 0; });
         _keys = new Hotkeys(_src); _keys.Pressed += OnKey;
         _tray = new Tray(_src); _tray.Click += Toggle; _tray.Menu += ShowMenu;
-        _overlay = new OverlayWindow(); _overlay.Cancelled += Cancel; _overlay.Done += () => _ = StopAsync();
+        _overlay = new OverlayWindow(); _overlay.Cancelled += Cancel; _overlay.Done += () => _ = StopAsync(); _overlay.Polish += () => _ = StopAsync(true);
         _watch.Tick += Watch;
         _rec.Chunk += (x, v) => { _session?.Push(x); Dispatcher.BeginInvoke(() => _overlay.Level(v)); };
         _rec.Failed += x => Dispatcher.BeginInvoke(() => { Paths.LogError("mic", x); _ = StopAsync(); });
@@ -51,14 +51,14 @@ public partial class App : Application
         else OpenSettings();
     }
 
-    protected override void OnExit(ExitEventArgs e) { _rec.Dispose(); _tray?.Dispose(); base.OnExit(e); }
+    protected override void OnExit(ExitEventArgs e) { Paster.RestoreNow(); _rec.Dispose(); _tray?.Dispose(); base.OnExit(e); }
 
     // ---- клавиши ----
-    void UnbindKeys() { _keys.Clear(Hot.Dictate); _keys.Clear(Hot.History); _keys.Clear(Hot.CopyLast); _keys.SetDoubleCtrl(false); }
+    void UnbindKeys() { _keys.Clear(Hot.Dictate); _keys.Clear(Hot.History); _keys.Clear(Hot.PasteLast); _keys.Clear(Hot.CopyLast); _keys.SetDoubleCtrl(false); }
     void BindKeys()
     {
         var s = Settings.Current; SettingsWindow.Busy.Clear();
-        foreach (var (h, k) in new[] { (Hot.Dictate, s.DictateKey), (Hot.History, s.HistoryKey), (Hot.CopyLast, s.CopyLastKey) })
+        foreach (var (h, k) in new[] { (Hot.Dictate, s.DictateKey), (Hot.History, s.HistoryKey), (Hot.PasteLast, s.PasteLastKey), (Hot.CopyLast, s.CopyLastKey) })
             if (!_keys.Set(h, k)) SettingsWindow.Busy.Add(h);
         _keys.SetDoubleCtrl(s.DoubleCtrl);
         _tray.Tip(s.DictateKey.Length > 0 ? $"Говори: {KeyCaps.PrettyAll(s.DictateKey)}" : "Говори");
@@ -71,11 +71,13 @@ public partial class App : Application
             case Hot.Dictate:
                 if (_holdVk != 0 && _state == State.Recording) break;   // автоповтор ещё не отпущенной клавиши
                 if (_state == State.Recording) _ = StopAsync();
-                else if (_state == State.Idle && Start()) { _holdVk = vk; _upTicks = 0; _pressedAt = Environment.TickCount64; }
+                else if (_state == State.Idle && Start()) { _holdVk = vk; _upTicks = 0; _pressedAt = _downAt = Environment.TickCount64; }
                 break;
             case Hot.History: OpenHistory(); break;
+            case Hot.PasteLast: _ = PasteLastAsync(); break;
             case Hot.CopyLast: CopyLast(); break;
             case Hot.Escape: Cancel(); break;
+            case Hot.FinishPolish: if (_holdVk == 0) _ = StopAsync(true); break;
             // Пока сочетание диктовки зажато, запись закончит его отпускание.
             case Hot.FinishEnter or Hot.FinishSpace: if (_holdVk == 0) _ = StopAsync(); break;
         }
@@ -86,10 +88,14 @@ public partial class App : Application
     {
         if (_state != State.Recording) { _watch.Stop(); return; }
         // Отпускание засчитывается, если клавиша свободна два опроса подряд: так не мешает дребезг.
-        _upTicks = _holdVk != 0 && !Native.Down(_holdVk) ? _upTicks + 1 : 0;
+        bool down = _holdVk != 0 && Native.Down(_holdVk);
+        if (down) _downAt = Environment.TickCount64;
+        _upTicks = _holdVk != 0 && !down ? _upTicks + 1 : 0;
         if (_upTicks >= 2)
         {
-            bool held = Environment.TickCount64 - _pressedAt > 400; _holdVk = 0;
+            // Считается время, когда клавишу видели зажатой: первая капсула рисуется долго,
+            // и по часам короткое нажатие выглядело бы удержанием и обрывало запись.
+            bool held = _downAt - _pressedAt > 400; _holdVk = 0;
             if (held) { _ = StopAsync(); return; }
         }
         int quiet = Settings.Current.SilenceStopSec;
@@ -124,24 +130,27 @@ public partial class App : Application
         _keys.Set(Hot.Escape, "Escape");
         if (!Settings.Current.FinishKeys) return;
         _keys.Set(Hot.FinishEnter, "Return"); _keys.Set(Hot.FinishSpace, "Space");
+        if (Polisher.HasKey) _keys.Set(Hot.FinishPolish, "Tab");
     }
 
     /// Клавиши возвращаются только после отпускания: иначе автоповтор зажатого Enter
     /// ушёл бы в чат и отправил недописанное сообщение.
     async Task FreeKeysAsync()
     {
-        for (int i = 0; i < 100 && (Native.Down(0x1B) || Native.Down(0x0D) || Native.Down(0x20)); i++) await Task.Delay(20);
+        for (int i = 0; i < 100 && (Native.Down(0x1B) || Native.Down(0x0D) || Native.Down(0x20) || Native.Down(0x09)); i++) await Task.Delay(20);
         if (_state == State.Recording) return;   // уже началась новая диктовка
-        _keys.Clear(Hot.Escape); _keys.Clear(Hot.FinishEnter); _keys.Clear(Hot.FinishSpace);
+        _keys.Clear(Hot.Escape); _keys.Clear(Hot.FinishEnter); _keys.Clear(Hot.FinishSpace); _keys.Clear(Hot.FinishPolish);
     }
 
+    CancellationTokenSource? _polish;
     void Cancel()
     {
+        _polish?.Cancel();   // во время правки Esc вставляет текст как есть
         if (_state != State.Recording) return;
         _state = State.Idle; _ = FreeKeysAsync(); _rec.Dispose(); _session?.Cancel(); _session = null; _overlay.Dismiss();
     }
 
-    async Task StopAsync()
+    async Task StopAsync(bool polish = false)
     {
         if (_state != State.Recording) return;
         _state = State.Finishing; _overlay.Process();
@@ -153,36 +162,65 @@ public partial class App : Application
             var text = TextPost.Apply(await ses.FinishAsync(), Settings.Current);
             await FreeKeysAsync();
             if (text.Trim().Length == 0) { _overlay.Message("Речь не распознана", "IcMic", "Text2", 1.8); return; }
-            await PutAsync(text, true);
+            string? raw = null, note = null, rich = null;
+            if (polish)
+            {
+                var (better, fail) = await PolishAsync(text);
+                if (better != null) { raw = text; text = Rich.Plain(better); rich = Rich.Has(better) ? better : null; } else note = Polisher.Explain(fail);
+            }
+            await PutAsync(text, true, raw, note, rich);
             Sounds.Stop();
         }
         catch (Exception e) { Paths.LogError("dictation", e); Sounds.Error(); _overlay.Message("Не получилось распознать", "IcWarn", "Danger", 3); }
         finally { _session = null; _state = State.Idle; await FreeKeysAsync(); }
     }
 
-    async Task PutAsync(string text, bool remember)
+    async Task<(string?, PolishFail)> PolishAsync(string text)
+    {
+        if (!Polisher.HasKey) return (null, PolishFail.NoKey);
+        using var c = _polish = new CancellationTokenSource();
+        _overlay.Polishing(); _keys.Set(Hot.Escape, "Escape");
+        try { return await Polisher.RunAsync(text, c.Token); }
+        finally { _polish = null; await FreeKeysAsync(); }
+    }
+
+    /// raw: исходный текст, если вставляется причёсанный. note: что сказать вместо «Вставлено».
+    async Task PutAsync(string text, bool remember, string? raw = null, string? note = null, string? rich = null)
     {
         var s = Settings.Current;
-        if (remember) History.Add(text, Native.Describe(Native.GetForegroundWindow()).App);
+        if (remember) History.Add(text, Native.Describe(Native.GetForegroundWindow()).App, raw, rich);
         bool send = remember && s.AutoSend && s.Insert != InsertMode.CopyOnly;
         bool space = s.TrailingSpace && !send && s.Insert != InsertMode.CopyOnly && !text.EndsWith('\n');
-        switch (await Inserter.InsertAsync(space ? text + " " : text, s.Insert))
+        switch (await Inserter.InsertAsync(space ? text + " " : text, s.Insert, rich))
         {
+            case InsertResult.Inserted when note != null:
+                _overlay.Message(note, "IcInfo", "AccentHi", 3.5); break;
             case InsertResult.Inserted when send:
                 await Task.Delay(120);   // программе нужно успеть принять текст
                 Inserter.PressEnter(); _overlay.Message("Отправлено", "IcCheck", "Good", .9); break;
-            case InsertResult.Inserted: _overlay.Message("Вставлено", "IcCheck", "Good", .9); break;
+            case InsertResult.Inserted: _overlay.Message(raw != null ? "Причёсано и вставлено" : "Вставлено", raw != null ? "IcSpark" : "IcCheck", "Good", .9); break;
             case InsertResult.Copied: _overlay.Message("Скопировано в буфер", "IcCopy", "AccentHi", 1.8); break;
             case InsertResult.CopiedElevated: _overlay.Message("Окно с правами администратора. Нажмите Ctrl+V", "IcCopy", "AccentHi", 4); break;
             default: _overlay.Message("Текст сохранён в истории", "IcClock", "AccentHi", 3); break;
         }
     }
 
+    /// Последний текст сразу в активное окно, буфер обмена остаётся прежним.
+    async Task PasteLastAsync()
+    {
+        if (_state != State.Idle) return;
+        if (History.LastText is not { } t) { _overlay.Message("Ещё нет диктовок", "IcClock", "Text2", 1.6); return; }
+        _state = State.Finishing;   // второе нажатие не вклинится в ещё не законченную вставку
+        try { await PutAsync(t, false, rich: History.LastRich); }
+        catch (Exception e) { Paths.LogError("paste-last", e); }
+        finally { _state = State.Idle; }
+    }
+
     void CopyLast()
     {
         if (_state != State.Idle) return;
         if (History.LastText is not { } t) _overlay.Message("Ещё нет диктовок", "IcClock", "Text2", 1.6);
-        else if (Inserter.Copy(t)) _overlay.Message("Последний текст скопирован", "IcCopy", "AccentHi", 1.4);
+        else if (Inserter.Copy(t, History.LastRich)) _overlay.Message("Последний текст скопирован", "IcCopy", "AccentHi", 1.4);
         else _overlay.Message("Буфер обмена занят", "IcWarn", "Danger", 2);
     }
 
@@ -194,11 +232,11 @@ public partial class App : Application
         var target = Native.GetForegroundWindow();
         _history = new HistoryWindow(); _history.Closed += (_, _) => _history = null;
         _history.Copied += () => _overlay.Message("Скопировано", "IcCopy", "AccentHi", 1.2);
-        _history.Insert += async (text, hwnd) =>
+        _history.Insert += async (text, rich, hwnd) =>
         {
             if (Native.IsWindow(hwnd)) Native.SetForegroundWindow(hwnd);
             await Task.Delay(120);
-            await PutAsync(text, false);
+            await PutAsync(text, false, rich: rich);
         };
         _history.Open(target);
     }
@@ -237,6 +275,7 @@ public partial class App : Application
             case "--stop": _ = StopAsync(); break;
             case "--cancel": Cancel(); break;
             case "--history": OpenHistory(); break;
+            case "--paste-last": _ = PasteLastAsync(); break;
             case "--copy-last": CopyLast(); break;
             case "--settings": OpenSettings(); break;
             case "--quit": Shutdown(); break;

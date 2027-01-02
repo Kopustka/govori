@@ -19,7 +19,8 @@ sealed class Recorder : IDisposable
     {
         int n = string.IsNullOrEmpty(device) ? -1 : Devices().IndexOf(device);   // -1: системный по умолчанию
         if (WaveInEvent.DeviceCount == 0) throw new InvalidOperationException("no-mic");
-        var w = _in = new WaveInEvent { DeviceNumber = n, WaveFormat = new WaveFormat(16000, 16, 1), BufferMilliseconds = 40, NumberOfBuffers = 4 };
+        // 25 буферов это секунда запаса: на занятом компьютере слова не теряются, а задержка остаётся 40 мс.
+        var w = _in = new WaveInEvent { DeviceNumber = n, WaveFormat = new WaveFormat(16000, 16, 1), BufferMilliseconds = 40, NumberOfBuffers = 25 };
         _in.DataAvailable += (_, e) =>
         {
             var x = new float[e.BytesRecorded / 2];

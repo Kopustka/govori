@@ -7,6 +7,7 @@
       <RadioButton x:Name="N0" Style="{StaticResource Nav}" Tag="{StaticResource IcMic}" Content="Диктовка" IsChecked="True"/>
       <RadioButton x:Name="N1" Style="{StaticResource Nav}" Tag="{StaticResource IcKeys}" Content="Клавиши"/>
       <RadioButton x:Name="N2" Style="{StaticResource Nav}" Tag="{StaticResource IcText}" Content="Текст"/>
+      <RadioButton x:Name="N5" Style="{StaticResource Nav}" Tag="{StaticResource IcSpark}" Content="Причёсывание"/>
       <RadioButton x:Name="N3" Style="{StaticResource Nav}" Tag="{StaticResource IcClock}" Content="История"/>
       <RadioButton x:Name="N4" Style="{StaticResource Nav}" Tag="{StaticResource IcInfo}" Content="О программе"/>
     </StackPanel></Border>
@@ -35,6 +36,7 @@
           <ui:Row Title="Enter или пробел заканчивают запись" Hint="Текст вставится сразу, галочку нажимать не нужно."><CheckBox x:Name="Fin" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Двойное нажатие Ctrl" Hint="Ещё один способ начать диктовку, как на Mac."><CheckBox x:Name="Dbl" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Открыть историю"><ui:HotkeyBox x:Name="KHist"/></ui:Row>
+          <ui:Row Title="Вставить последний текст" Hint="Сразу туда, где стоит курсор. Копировать не нужно."><ui:HotkeyBox x:Name="KPaste"/></ui:Row>
           <ui:Row Title="Скопировать последний текст"><ui:HotkeyBox x:Name="KCopy"/></ui:Row>
         </StackPanel></Border>
         <TextBlock x:Name="KeyNote" FontSize="12.5" TextWrapping="Wrap" Margin="4,0" Foreground="{DynamicResource Text2}"/>
@@ -43,7 +45,7 @@
       <StackPanel x:Name="P2" Visibility="Collapsed">
         <TextBlock Style="{StaticResource H1}" Text="Текст"/>
         <Border Style="{StaticResource Group}"><StackPanel>
-          <ui:Row First="True" Title="Готовый текст" Hint="Если в какой-то программе текст печатается с ошибками, выберите вставку через буфер."><ComboBox x:Name="Ins"/></ui:Row>
+          <ui:Row First="True" Title="Готовый текст" Hint="Длинный текст вставляется целиком через буфер обмена, прежнее содержимое буфера возвращается."><ComboBox x:Name="Ins"/></ui:Row>
           <ui:Row Title="Сразу отправлять сообщение" Hint="После вставки программа сама нажмёт Enter. Перечитать текст перед отправкой не получится."><CheckBox x:Name="Send" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Пробел в конце" Hint="Чтобы следующая диктовка не слиплась с этой."><CheckBox x:Name="Space" Style="{StaticResource Switch}"/></ui:Row>
           <ui:Row Title="Голосовые команды" Hint="«Новая строка», «новый абзац», «new line», «new paragraph»."><CheckBox x:Name="Cmd" Style="{StaticResource Switch}"/></ui:Row>
@@ -52,6 +54,25 @@
         <TextBlock Text="Для имён и терминов, которые программа пишет не так, как вам нужно." FontSize="12.5" Foreground="{DynamicResource Text2}" Margin="2,-4,0,10" TextWrapping="Wrap"/>
         <Border Style="{StaticResource Group}" Padding="12"><StackPanel><StackPanel x:Name="Rules"/>
           <Button x:Name="AddRule" HorizontalAlignment="Left" Padding="8,4,12,5"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource Icon}" Data="{StaticResource IcPlus}"/><TextBlock Text="Добавить замену" Margin="5,0,0,1" VerticalAlignment="Center"/></StackPanel></Button></StackPanel></Border>
+      </StackPanel>
+
+      <StackPanel x:Name="P5" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource H1}" Text="Причёсывание"/>
+        <TextBlock Text="Убирает воду и повторы, длинный текст делит на абзацы и списки. Во время записи нажмите Tab или кнопку со звёздочкой вместо Enter." FontSize="13" Foreground="{DynamicResource Text2}" Margin="2,-4,0,14" TextWrapping="Wrap"/>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row x:Name="KeyRow" First="True" Title="Ключ Groq"><Button x:Name="DropKey" Content="Удалить" Foreground="{DynamicResource Danger}"/></ui:Row>
+          <StackPanel x:Name="KeyForm" Margin="16,0,16,14">
+            <DockPanel><Button x:Name="SaveKey" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Сохранить" Margin="10,0,0,0"/>
+              <TextBox x:Name="KeyBox" AutomationProperties.Name="Ключ Groq"/></DockPanel>
+            <TextBlock x:Name="KeyState" FontSize="12.5" TextWrapping="Wrap" Margin="2,8,0,0" Visibility="Collapsed"/>
+          </StackPanel>
+        </StackPanel></Border>
+        <StackPanel x:Name="KeyHelp">
+          <TextBlock Style="{StaticResource H2}" Text="Как получить ключ бесплатно"/>
+          <TextBlock FontSize="13" LineHeight="21" TextWrapping="Wrap" Margin="2,0,0,12"><Run Text="1. Откройте страницу ключей и войдите в аккаунт Groq."/><LineBreak/><Run Text="2. Нажмите Create API Key и назовите его, например, Govori."/><LineBreak/><Run Text="3. Скопируйте ключ, он начинается с gsk_, и вставьте сюда."/></TextBlock>
+          <Button x:Name="GetKey" Content="Открыть страницу ключей" HorizontalAlignment="Left" Margin="0,0,0,16"/>
+        </StackPanel>
+        <TextBlock Text="По этой команде текст диктовки отправляется в Groq. Звук остаётся на компьютере. Если текст не отправлять, программа работает без интернета, как раньше." FontSize="12.5" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="2,0"/>
       </StackPanel>
 
       <StackPanel x:Name="P3" Visibility="Collapsed">
@@ -69,9 +90,9 @@
         <Border Style="{StaticResource Group}"><StackPanel>
           <ui:Row First="True" Title="Версия"><TextBlock x:Name="Ver" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
           <ui:Row Title="Модель" Hint="Русский и английский, переключать ничего не нужно. Работает без интернета."><TextBlock Text="GigaAM v4 RU-EN" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
-          <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере и никуда не отправляется. Интернет нужен один раз, чтобы скачать модель."/>
+          <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере, звук никуда не отправляется. Текст уходит в Groq, только если вы сами нажали «Причесать»."/>
         </StackPanel></Border>
-        <TextBlock Text="Использует GigaAM (Сбер, MIT), sherpa-onnx (Apache 2.0), Silero VAD (MIT), NAudio (MIT)." FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="4,0"/>
+        <TextBlock Text="Открытый код: github.com/Kopustka/govori, лицензия MIT. Использует GigaAM, sherpa-onnx, ONNX Runtime, Silero VAD и NAudio. Полные тексты лицензий лежат в файле Govori.licenses.txt рядом с программой." FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="4,0"/>
       </StackPanel>
     </Grid></ScrollViewer>
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">

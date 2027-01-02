@@ -14,7 +14,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent(); Win.Setup(this, 40);
-        var nav = new[] { N0, N1, N2, N3, N4 }; var pages = new[] { P0, P1, P2, P3, P4 };
+        var nav = new[] { N0, N1, N2, N5, N3, N4 }; var pages = new[] { P0, P1, P2, P5, P3, P4 };
         for (int i = 0; i < nav.Length; i++)
         {
             int n = i;
@@ -32,14 +32,14 @@ public partial class SettingsWindow : Window
         Pick(Silence, new() { ("Через 10 секунд", 10), ("Через 30 секунд", 30), ("Через минуту", 60), ("Никогда", 0) }, S.SilenceStopSec, v => S.SilenceStopSec = v);
         Pick(Look, new() { ("Как в системе", AppTheme.System), ("Светлое", AppTheme.Light), ("Тёмное", AppTheme.Dark) }, S.Theme, v => { S.Theme = v; Theme.Apply(); });
         Pick(Unload, new() { ("Через минуту", 1), ("Через 5 минут", 5), ("Через 30 минут", 30), ("Никогда", 0) }, S.UnloadMinutes, v => S.UnloadMinutes = v);
-        Pick(Ins, new() { ("Печатать в активное окно", InsertMode.Type), ("Вставлять через буфер", InsertMode.Paste), ("Только копировать", InsertMode.CopyOnly) }, S.Insert, v => S.Insert = v);
+        Pick(Ins, new() { ("Вставлять автоматически", InsertMode.Type), ("Всегда через буфер", InsertMode.Paste), ("Печатать по буквам", InsertMode.Keys), ("Только копировать", InsertMode.CopyOnly) }, S.Insert, v => S.Insert = v);
         Pick(Limit, new() { ("100 записей", 100), ("500 записей", 500), ("2000 записей", 2000) }, S.HistoryLimit, v => { S.HistoryLimit = v; History.Trim(); });
         Flag(Live, S.LivePreview, v => S.LivePreview = v); Flag(Snd, S.Sounds, v => S.Sounds = v);
         Flag(Fin, S.FinishKeys, v => S.FinishKeys = v); Flag(Send, S.AutoSend, v => S.AutoSend = v);
         Flag(Dbl, S.DoubleCtrl, v => S.DoubleCtrl = v); Flag(Space, S.TrailingSpace, v => S.TrailingSpace = v);
         Flag(Cmd, S.VoiceCommands, v => S.VoiceCommands = v); Flag(Keep, S.KeepHistory, v => S.KeepHistory = v);
         Flag(Auto, Autostart.On, v => Autostart.On = v);
-        Keys(KDict, S.DictateKey, v => S.DictateKey = v); Keys(KHist, S.HistoryKey, v => S.HistoryKey = v); Keys(KCopy, S.CopyLastKey, v => S.CopyLastKey = v);
+        Keys(KDict, S.DictateKey, v => S.DictateKey = v); Keys(KHist, S.HistoryKey, v => S.HistoryKey = v); Keys(KPaste, S.PasteLastKey, v => S.PasteLastKey = v); Keys(KCopy, S.CopyLastKey, v => S.CopyLastKey = v);
 
         foreach (var r in S.Replacements) AddRow(r);
         AddRule.Click += (_, _) => { var r = new Replacement(); S.Replacements.Add(r); AddRow(r).Focus(); };
@@ -47,8 +47,40 @@ public partial class SettingsWindow : Window
         ClearBtn.Click += (_, _) => { if (!sure) { sure = true; ClearBtn.Content = "Точно удалить всё?"; } else { History.Clear(); sure = false; ClearState(); } };
         ClearBtn.LostKeyboardFocus += (_, _) => { if (sure) { sure = false; ClearState(); } };
         ClearState(); OpenHist.Click += (_, _) => HistoryRequested?.Invoke();
+        SaveKey.Click += async (_, _) => await SaveKeyAsync(); KeyBox.KeyDown += async (_, e) => { if (e.Key == Key.Enter) await SaveKeyAsync(); };
+        DropKey.Click += (_, _) => { Polisher.Key = ""; KeyNoteSet(null); KeyView(); };
+        GetKey.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://console.groq.com/keys") { UseShellExecute = true }); } catch (Exception x) { Paths.LogError("browser", x); KeyNoteSet("Откройте в браузере: console.groq.com/keys", "Text2"); } };
+        KeyView();
         Ver.Text = GetType().Assembly.GetName().Version!.ToString(3);
         _ready = true; ShowKeyErrors();
+    }
+
+    void KeyView()
+    {
+        bool on = Polisher.HasKey;
+        KeyRow.Hint = on ? "Ключ добавлен и зашифрован на этом компьютере." : "Каждый пользуется своим ключом. Он хранится зашифрованным на этом компьютере.";
+        DropKey.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        KeyBox.Visibility = SaveKey.Visibility = KeyHelp.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        KeyForm.Visibility = on && KeyState.Visibility != Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+    void KeyNoteSet(string? text, string brush = "Danger")
+    {
+        KeyState.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible; KeyState.Text = text ?? "";
+        KeyState.SetResourceReference(TextBlock.ForegroundProperty, brush);
+    }
+    async Task SaveKeyAsync()
+    {
+        var k = KeyBox.Text.Trim();
+        if (k.Length == 0) { KeyNoteSet("Вставьте ключ в это поле."); return; }
+        if (!SaveKey.IsEnabled) return;
+        SaveKey.IsEnabled = false; KeyNoteSet("Проверяю…", "Text2");
+        var f = await Polisher.CheckAsync(k); SaveKey.IsEnabled = true;
+        if (f == PolishFail.BadKey) { KeyNoteSet("Groq не принял этот ключ. Скопируйте его целиком, он начинается с gsk_."); return; }
+        try { Polisher.Key = k; } catch (Exception x) { Paths.LogError("polish-key", x); KeyNoteSet("Windows не смогла зашифровать ключ, он не сохранён."); return; }
+        KeyBox.Clear();
+        if (f == PolishFail.None) KeyNoteSet("Ключ работает. Во время записи нажмите Tab.", "Good");
+        else KeyNoteSet("Ключ сохранён, но проверить его не удалось: нет связи с Groq.", "Text2");
+        KeyView();
     }
 
     void ClearState()
@@ -79,6 +111,7 @@ public partial class SettingsWindow : Window
         var bad = new List<string>();
         if (Busy.Contains(Hot.Dictate)) bad.Add(KeyCaps.PrettyAll(S.DictateKey));
         if (Busy.Contains(Hot.History)) bad.Add(KeyCaps.PrettyAll(S.HistoryKey));
+        if (Busy.Contains(Hot.PasteLast)) bad.Add(KeyCaps.PrettyAll(S.PasteLastKey));
         if (Busy.Contains(Hot.CopyLast)) bad.Add(KeyCaps.PrettyAll(S.CopyLastKey));
         KeyNote.SetResourceReference(TextBlock.ForegroundProperty, bad.Count > 0 ? "Danger" : "Text2");
         KeyNote.Text = bad.Count > 0 ? $"Уже занято другой программой: {string.Join(", ", bad)}. Выберите другое сочетание."
@@ -102,7 +135,7 @@ public partial class SettingsWindow : Window
         return a;
     }
 
-    internal void Page(int i) => new[] { N0, N1, N2, N3, N4 }[i].IsChecked = true;
+    internal void Page(int i) => new[] { N0, N1, N2, N5, N3, N4 }[i].IsChecked = true;
 }
 
 static class Autostart
