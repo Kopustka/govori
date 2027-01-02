@@ -1,5 +1,7 @@
 ; Маленькое обновление: только файлы самой программы. Подходит, пока не менялись .NET и библиотеки.
 Target amd64-unicode
+!include WordFunc.nsh
+!include quit.nsh
 !ifndef VERSION
   !error "Запускайте через build.sh"
 !endif
@@ -25,22 +27,18 @@ Section
     SetErrorLevel 2
     Quit
   found:
-  ExecWait '"$INSTDIR\Govori.exe" --quit'
-  StrCpy $0 0
-  wait:                                  ; ждём, пока программа отпустит файл
-    ClearErrors
-    FileOpen $1 "$INSTDIR\Govori.dll" a
-    IfErrors 0 free
-    IntOp $0 $0 + 1
-    Sleep 250
-    IntCmp $0 40 0 wait
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Не удалось закрыть Говори. Закройте её через значок возле часов и запустите обновление ещё раз." /SD IDOK
-    SetErrorLevel 3
+  ReadRegStr $2 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Govori" "DisplayVersion"
+  ${VersionCompare} "$2" "${BASE}" $3
+  StrCmp $3 2 0 fits                     ; установленная версия старше, чем библиотеки, на которые рассчитан патч
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Для этой версии нужен полный установщик Govori-Setup.exe." /SD IDOK
+    SetErrorLevel 4
     Quit
-  free:
-  FileClose $1
+  fits:
+  !insertmacro QUIT
   SetOutPath "$INSTDIR"
   File "dist/app/Govori.*"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Govori" "DisplayVersion" "${VERSION}"
-  Exec '"$INSTDIR\Govori.exe" --settings'
+  StrCmp $R9 "" 0 +2
+    StrCpy $R9 "--settings"
+  Exec '"$INSTDIR\Govori.exe" $R9'
 SectionEnd

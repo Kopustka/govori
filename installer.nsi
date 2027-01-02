@@ -1,6 +1,6 @@
 Target amd64-unicode
 !include MUI2.nsh
-!include FileFunc.nsh
+!include quit.nsh
 Name "Говори"
 OutFile "dist/Govori-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Govori"
@@ -26,9 +26,9 @@ VIAddVersionKey "LegalCopyright" ""
 
 Section
   ; Обновление поверх: просим работающую программу закрыться
-  IfFileExists "$INSTDIR\Govori.exe" 0 +3
-    ExecWait '"$INSTDIR\Govori.exe" --quit'
-    Sleep 1500
+  IfFileExists "$INSTDIR\Govori.exe" 0 fresh
+    !insertmacro QUIT
+  fresh:
   SetOutPath "$INSTDIR"
   File /r "dist/app/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -41,6 +41,8 @@ Section
   WriteRegDWORD HKCU "${UN}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKCU "${UN}" "EstimatedSize" $0
+  StrCmp $R9 "" +2
+    Exec '"$INSTDIR\Govori.exe" $R9'
 SectionEnd
 
 Section Uninstall

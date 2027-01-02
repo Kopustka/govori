@@ -72,6 +72,10 @@
           <TextBlock FontSize="13" LineHeight="21" TextWrapping="Wrap" Margin="2,0,0,12"><Run Text="1. Откройте страницу ключей и войдите в аккаунт Groq."/><LineBreak/><Run Text="2. Нажмите Create API Key и назовите его, например, Govori."/><LineBreak/><Run Text="3. Скопируйте ключ, он начинается с gsk_, и вставьте сюда."/></TextBlock>
           <Button x:Name="GetKey" Content="Открыть страницу ключей" HorizontalAlignment="Left" Margin="0,0,0,16"/>
         </StackPanel>
+        <Border Style="{StaticResource Group}"><StackPanel>
+          <ui:Row x:Name="PromptRow" First="True" Title="Инструкция для нейронки"><Button x:Name="ResetPrompt" Content="Вернуть стандартную"/></ui:Row>
+          <TextBox x:Name="PromptBox" Margin="16,0,16,16" Height="260" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Stretch" AutomationProperties.Name="Инструкция для нейронки"/>
+        </StackPanel></Border>
         <TextBlock Text="По этой команде текст диктовки отправляется в Groq. Звук остаётся на компьютере. Если текст не отправлять, программа работает без интернета, как раньше." FontSize="12.5" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="2,0"/>
       </StackPanel>
 
@@ -89,8 +93,10 @@
         <TextBlock Style="{StaticResource H1}" Text="О программе"/>
         <Border Style="{StaticResource Group}"><StackPanel>
           <ui:Row First="True" Title="Версия"><TextBlock x:Name="Ver" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
+          <ui:Row Title="Обновлять автоматически" Hint="Проверяет GitHub, скачивает новую версию и ставит её, когда вы отошли от компьютера."><CheckBox x:Name="Upd" Style="{StaticResource Switch}"/></ui:Row>
+          <ui:Row x:Name="UpdRow" Title="Обновления"><Button x:Name="UpdBtn"/></ui:Row>
           <ui:Row Title="Модель" Hint="Русский и английский, переключать ничего не нужно. Работает без интернета."><TextBlock Text="GigaAM v4 RU-EN" FontSize="13" Foreground="{DynamicResource Text2}"/></ui:Row>
-          <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере, звук никуда не отправляется. Текст уходит в Groq, только если вы сами нажали «Причесать»."/>
+          <ui:Row Title="Приватность" Hint="Речь распознаётся на вашем компьютере, звук никуда не отправляется. Текст уходит в Groq, только если вы сами нажали «Причесать». На GitHub программа только проверяет обновления."/>
         </StackPanel></Border>
         <TextBlock Text="Открытый код: github.com/Kopustka/govori, лицензия MIT. Использует GigaAM, sherpa-onnx, ONNX Runtime, Silero VAD и NAudio. Полные тексты лицензий лежат в файле Govori.licenses.txt рядом с программой." FontSize="12" Foreground="{DynamicResource Text2}" TextWrapping="Wrap" Margin="4,0"/>
       </StackPanel>

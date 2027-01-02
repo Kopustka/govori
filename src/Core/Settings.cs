@@ -29,8 +29,13 @@ public class Settings
     public bool AutoSend { get; set; }
     /// Ключ Groq, зашифрованный Windows. Адрес и модель пустые: берутся значения из Polisher.
     public string PolishKey { get; set; } = "";
+    /// Своя инструкция для модели. Пусто: стандартная, и она обновляется вместе с программой.
+    public string PolishPrompt { get; set; } = "";
     public string PolishUrl { get; set; } = "";
     public string PolishModel { get; set; } = "";
+    public bool AutoUpdate { get; set; } = true;
+    /// Версия, которую уже пробовали поставить сами.
+    public string UpdateTried { get; set; } = "";
     public bool TrailingSpace { get; set; } = true;
     public bool VoiceCommands { get; set; } = true;
     public bool LivePreview { get; set; } = true;

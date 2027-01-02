@@ -16,16 +16,23 @@ static class Polisher
     public const int TimeoutSec = 20;
     static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
 
-    static readonly string Prompt = Load();
-    static string Load() { using var r = new System.IO.StreamReader(typeof(Polisher).Assembly.GetManifestResourceStream("polish-prompt.txt")!); return r.ReadToEnd().Trim(); }
+    public static readonly string DefaultPrompt = Load();
+    static bool Custom => Settings.Current.PolishPrompt.Length > 0;
+    /// Действующая инструкция. Пустая или совпадающая со стандартной не сохраняется.
+    public static string Prompt
+    {
+        get => Custom ? Settings.Current.PolishPrompt : DefaultPrompt;
+        set { var v = value.Replace("\r\n", "\n").Trim(); Settings.Current.PolishPrompt = v == DefaultPrompt ? "" : v; }
+    }
+    static string Load() { using var r = new System.IO.StreamReader(typeof(Polisher).Assembly.GetManifestResourceStream("polish-prompt.txt")!); return r.ReadToEnd().Replace("\r\n", "\n").Trim(); }
 
     /// Подсказка после текста: сколько примерно должно остаться и на каком языке отвечать. То же самое в tests/polish-eval/run.py.
     static string Hint(string raw)
     {
         int n = raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
-        var s = n < 60 ? "" : $"\n\nВ диктовке {n} слов. В готовом тексте обычно остаётся {n / 2}–{n * 9 / 10}: чем сбивчивее речь, тем меньше, но мысли и детали остаются все.";
+        var s = Custom ? "\n\nЕсли инструкция не требует другого языка:" : n < 60 ? "" : $"\n\nВ диктовке {n} слов. В готовом тексте обычно остаётся {n / 2}–{n * 9 / 10}: чем сбивчивее речь, тем меньше, но мысли и детали остаются все.";
         return English(raw) ? s + "\n\nThe dictation is in English. Write the whole answer in English, headings included. Do not translate it into Russian."
-            : Latin(raw) * 5 > Cyrillic(raw) ? s + "\n\nВ диктовке смешаны русский и английский. Каждое предложение оставь на том языке, на котором оно сказано: Russian sentences stay in Russian, English sentences stay in English." : s;
+            : Latin(raw) * 5 > Cyrillic(raw) ? s + "\n\nВ диктовке смешаны русский и английский. Каждое предложение оставь на том языке, на котором оно сказано: Russian sentences stay in Russian, English sentences stay in English." : Custom ? "" : s;
     }
     static int Cyrillic(string s) => s.Count(c => c is >= 'а' and <= 'я' or >= 'А' and <= 'Я' or 'ё' or 'Ё');
     static int Latin(string s) => s.Count(char.IsAsciiLetter);
@@ -93,7 +100,7 @@ static class Polisher
                 ["model"] = Settings.Current.PolishModel.Length > 0 ? Settings.Current.PolishModel : DefaultModel,
                 ["messages"] = new object[] { new { role = "system", content = Prompt }, new { role = "user", content = "<диктовка>\n" + raw + "\n</диктовка>" + Hint(raw) } },
                 // Запас на ответ входит в минутный лимит Groq, поэтому он считается от длины текста.
-                ["max_completion_tokens"] = Math.Min(raw.Length / 3 + 400, 16000),
+                ["max_completion_tokens"] = Math.Min(Custom ? raw.Length / 2 + 1500 : raw.Length / 3 + 400, 16000),
                 ["temperature"] = 0.2,
             };
             if (body["model"] is string m && m.Contains("gpt-oss")) { body["reasoning_effort"] = "low"; body["include_reasoning"] = false; body["max_completion_tokens"] = Math.Min(raw.Length / 2 + 1400, 16000); }
@@ -128,7 +135,8 @@ static class Polisher
     }
 
     /// Редактор сокращает. Если текст заметно вырос, почти исчез или сменил язык, это не правка.
-    static bool Sane(string raw, string text) => text.Length > 0 && English(raw) == English(text) && Kept(Cyrillic(raw), Cyrillic(text)) && Kept(Latin(raw), Latin(text)) && text.Length <= raw.Length * 1.4 + 80 && (raw.Length < 400 || text.Length >= raw.Length * 0.08);
+    /// Со своей инструкцией это может быть и нужно: например, перевод.
+    static bool Sane(string raw, string text) => text.Length > 0 && (Custom || English(raw) == English(text) && Kept(Cyrillic(raw), Cyrillic(text)) && Kept(Latin(raw), Latin(text)) && text.Length <= raw.Length * 1.4 + 80 && (raw.Length < 400 || text.Length >= raw.Length * 0.08));
 
     public static string Explain(PolishFail f) => f switch
     {
