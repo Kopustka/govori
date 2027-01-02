@@ -43,6 +43,8 @@ public partial class App : Application
         _rec.Failed += x => Dispatcher.BeginInvoke(() => { Paths.LogError("mic", x); _ = StopAsync(); });
         Settings.Changed += BindKeys; HotkeyBox.Capturing += on => { if (on) UnbindKeys(); else BindKeys(); };
         BindKeys(); Listen();
+        var upd = new DispatcherTimer { Interval = Updater.Tick }; upd.Start();
+        upd.Tick += (_, _) => _ = Updater.TickAsync(_state == State.Idle && _history == null && _settings == null && _setup == null);
         // После запуска возвращаем системе память, которая нужна была только для старта.
         _ = Task.Delay(8000).ContinueWith(_ => { if (!Engine.Loaded) Native.EmptyWorkingSet(Native.GetCurrentProcess()); });
 
@@ -260,7 +262,9 @@ public partial class App : Application
         void Line() => m.Items.Add(new Separator { Style = (Style)FindResource("MenuLine") });
         Add(_state == State.Recording ? "Закончить диктовку" : "Начать диктовку", s.DictateKey, Toggle, _state != State.Finishing);
         Line(); Add("История", s.HistoryKey, OpenHistory); Add("Скопировать последний текст", s.CopyLastKey, CopyLast, History.LastText != null);
-        Line(); Add("Настройки", "", OpenSettings); Add("Выйти", "", Shutdown);
+        Line(); Add("Настройки", "", OpenSettings);
+        if (Updater.Ready is { } v) Add($"Обновить до версии {v}", "", () => _ = Updater.InstallAsync("--settings"), _state == State.Idle);
+        Add("Выйти", "", Shutdown);
         Native.SetForegroundWindow(_src.Handle);   // иначе меню не закроется щелчком мимо
         m.IsOpen = true;
     }

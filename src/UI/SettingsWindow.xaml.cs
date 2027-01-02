@@ -57,10 +57,18 @@ public partial class SettingsWindow : Window
         Closing += (_, _) => Settings.Current.Save();
         // Замена через выделение, а не через Text: Ctrl+Z вернёт свою инструкцию.
         ResetPrompt.Click += (_, _) => { PromptBox.SelectAll(); PromptBox.SelectedText = Polisher.DefaultPrompt; PromptBox.Select(0, 0); PromptBox.ScrollToHome(); Settings.Current.Save(); PromptBox.Focus(); };
+        Flag(Upd, S.AutoUpdate, v => S.AutoUpdate = v);
+        UpdBtn.Click += async (_, _) => { if (Updater.Ready != null) await Updater.InstallAsync("--settings"); else await Updater.CheckAsync(); };
+        Updater.Changed += UpdView; Closed += (_, _) => Updater.Changed -= UpdView; UpdView();
         Ver.Text = GetType().Assembly.GetName().Version!.ToString(3);
         _ready = true; ShowKeyErrors();
     }
 
+    void UpdView()
+    {
+        UpdRow.Hint = Updater.Status;
+        UpdBtn.Content = Updater.Ready != null ? "Обновить сейчас" : "Проверить"; UpdBtn.IsEnabled = !Updater.Status.EndsWith('…');
+    }
     void PromptView()
     {
         bool own = Settings.Current.PolishPrompt.Length > 0;

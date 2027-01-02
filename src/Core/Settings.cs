@@ -33,6 +33,9 @@ public class Settings
     public string PolishPrompt { get; set; } = "";
     public string PolishUrl { get; set; } = "";
     public string PolishModel { get; set; } = "";
+    public bool AutoUpdate { get; set; } = true;
+    /// Версия, которую уже пробовали поставить сами.
+    public string UpdateTried { get; set; } = "";
     public bool TrailingSpace { get; set; } = true;
     public bool VoiceCommands { get; set; } = true;
     public bool LivePreview { get; set; } = true;
