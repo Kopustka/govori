@@ -31,14 +31,15 @@ static class Paster
     [DllImport("kernel32")] static extern nuint GlobalSize(nint h);
 
     static HwndSource? _wnd;
-    static string? _text;
+    static string? _text, _html;
+    static readonly uint HtmlFormat = RegisterClipboardFormatW("HTML Format");
     static List<(uint Format, byte[] Data)> _old = new();
     static uint _targetPid;
     static TaskCompletionSource<bool>? _taken;   // true: текст прочитала сама целевая программа
     static int _turn;   // номер вставки: новая отменяет отложенный возврат от прошлой
 
     /// false: вставить не вышло и буфер не изменён, текст можно напечатать.
-    public static async Task<bool> PasteAsync(string text, nint target, Func<bool> pressPaste)
+    public static async Task<bool> PasteAsync(string text, string? rich, nint target, Func<bool> pressPaste)
     {
         _wnd ??= Create();
         if (!await OpenAsync()) return false;
@@ -49,9 +50,11 @@ static class Paster
             if ((again ? _old : Snapshot()) is not { } old) return false;
             _turn++;
             _old = old; _text = text.Replace("\r\n", "\n").Replace("\n", "\r\n");
+            _html = rich == null ? null : Rich.Clip(rich);
             GetWindowThreadProcessId(target, out _targetPid);
             _taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
             EmptyClipboard();
+            if (_html != null) SetClipboardData(HtmlFormat, 0);   // первым идёт самый подробный формат
             SetClipboardData(UnicodeText, 0);
             Private();
         }
@@ -85,10 +88,11 @@ static class Paster
         var w = new HwndSource(new HwndSourceParameters("Govori.Clipboard") { ParentWindow = -3, WindowStyle = 0 });
         w.AddHook((nint h, int msg, nint wp, nint lp, ref bool handled) =>
         {
-            if (msg == 0x0305 && (uint)wp == UnicodeText && _text != null)   // WM_RENDERFORMAT
+            if (msg == 0x0305 && _text != null && ((uint)wp == UnicodeText || (uint)wp == HtmlFormat && _html != null))   // WM_RENDERFORMAT
             {
                 GetWindowThreadProcessId(GetOpenClipboardWindow(), out var pid);
-                Set(UnicodeText, MemoryMarshal.AsBytes((_text + "\0").AsSpan()));
+                if ((uint)wp == UnicodeText) Set(UnicodeText, MemoryMarshal.AsBytes((_text + "\0").AsSpan()));
+                else Set(HtmlFormat, System.Text.Encoding.UTF8.GetBytes(_html + "\0"));
                 _taken?.TrySetResult(pid != 0 && pid == _targetPid);
                 handled = true;
             }
@@ -127,7 +131,7 @@ static class Paster
         Forget();
     }
 
-    static void Forget() { _text = null; _old = new(); }
+    static void Forget() { _text = _html = null; _old = new(); }
 
     /// Не показывать служебную подмену в журнале Win+V и менеджерах буфера.
     static void Private()

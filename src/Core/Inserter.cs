@@ -9,30 +9,32 @@ static class Inserter
     const ushort Shift = 0x10, Ctrl = 0x11, Enter = 0x0D;
     const int Batch = 30;   // столько букв уходит одним вызовом, это всегда мгновенно
 
-    public static async Task<InsertResult> InsertAsync(string text, InsertMode mode)
+    public static async Task<InsertResult> InsertAsync(string text, InsertMode mode, string? rich = null)
     {
         var fg = GetForegroundWindow();
         var cls = fg == 0 ? "" : ClassOf(fg);
         if (mode == InsertMode.CopyOnly || fg == 0 || cls is "Progman" or "WorkerW" or "Shell_TrayWnd")
-            return Copy(text) ? InsertResult.Copied : InsertResult.Failed;
+            return Copy(text, rich) ? InsertResult.Copied : InsertResult.Failed;
         if (Describe(fg).Elevated && !IsElevated(GetCurrentProcess()))
-            return Copy(text) ? InsertResult.CopiedElevated : InsertResult.Failed;
+            return Copy(text, rich) ? InsertResult.CopiedElevated : InsertResult.Failed;
 
         await ModifiersUpAsync();
         // Программа перерисовывает поле на каждую букву, и длинный текст появлялся бы кусками.
         bool paste = mode == InsertMode.Paste || mode == InsertMode.Type && text.Length > Batch;
-        if (paste && await Paster.PasteAsync(text, fg, () => PressPaste(cls))) return InsertResult.Inserted;
+        if (paste && await Paster.PasteAsync(text, rich, fg, () => PressPaste(cls))) return InsertResult.Inserted;
         if (await TypeAsync(text)) return InsertResult.Inserted;
-        return Copy(text) ? InsertResult.Copied : InsertResult.Failed;
+        return Copy(text, rich) ? InsertResult.Copied : InsertResult.Failed;
     }
 
     public static bool PressEnter() => Send(Key(Enter, false), Key(Enter, true));
 
-    public static bool Copy(string text)
+    public static bool Copy(string text, string? rich = null)
     {
+        var d = new DataObject(DataFormats.UnicodeText, text.Replace("\r\n", "\n").Replace("\n", "\r\n"));
+        if (rich != null) d.SetData(DataFormats.Html, Rich.Clip(rich));
         for (int i = 0; i < 6; i++)
         {
-            try { Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, text), true); return true; }
+            try { Clipboard.SetDataObject(d, true); return true; }
             catch { Thread.Sleep(30); }   // буфер занят другой программой
         }
         return false;

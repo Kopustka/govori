@@ -162,13 +162,13 @@ public partial class App : Application
             var text = TextPost.Apply(await ses.FinishAsync(), Settings.Current);
             await FreeKeysAsync();
             if (text.Trim().Length == 0) { _overlay.Message("Речь не распознана", "IcMic", "Text2", 1.8); return; }
-            string? raw = null, note = null;
+            string? raw = null, note = null, rich = null;
             if (polish)
             {
                 var (better, fail) = await PolishAsync(text);
-                if (better != null) { raw = text; text = better; } else note = Polisher.Explain(fail);
+                if (better != null) { raw = text; text = Rich.Plain(better); rich = Rich.Has(better) ? better : null; } else note = Polisher.Explain(fail);
             }
-            await PutAsync(text, true, raw, note);
+            await PutAsync(text, true, raw, note, rich);
             Sounds.Stop();
         }
         catch (Exception e) { Paths.LogError("dictation", e); Sounds.Error(); _overlay.Message("Не получилось распознать", "IcWarn", "Danger", 3); }
@@ -185,13 +185,13 @@ public partial class App : Application
     }
 
     /// raw: исходный текст, если вставляется причёсанный. note: что сказать вместо «Вставлено».
-    async Task PutAsync(string text, bool remember, string? raw = null, string? note = null)
+    async Task PutAsync(string text, bool remember, string? raw = null, string? note = null, string? rich = null)
     {
         var s = Settings.Current;
-        if (remember) History.Add(text, Native.Describe(Native.GetForegroundWindow()).App, raw);
+        if (remember) History.Add(text, Native.Describe(Native.GetForegroundWindow()).App, raw, rich);
         bool send = remember && s.AutoSend && s.Insert != InsertMode.CopyOnly;
         bool space = s.TrailingSpace && !send && s.Insert != InsertMode.CopyOnly && !text.EndsWith('\n');
-        switch (await Inserter.InsertAsync(space ? text + " " : text, s.Insert))
+        switch (await Inserter.InsertAsync(space ? text + " " : text, s.Insert, rich))
         {
             case InsertResult.Inserted when note != null:
                 _overlay.Message(note, "IcInfo", "AccentHi", 3.5); break;
@@ -211,7 +211,7 @@ public partial class App : Application
         if (_state != State.Idle) return;
         if (History.LastText is not { } t) { _overlay.Message("Ещё нет диктовок", "IcClock", "Text2", 1.6); return; }
         _state = State.Finishing;   // второе нажатие не вклинится в ещё не законченную вставку
-        try { await PutAsync(t, false); }
+        try { await PutAsync(t, false, rich: History.LastRich); }
         catch (Exception e) { Paths.LogError("paste-last", e); }
         finally { _state = State.Idle; }
     }
@@ -220,7 +220,7 @@ public partial class App : Application
     {
         if (_state != State.Idle) return;
         if (History.LastText is not { } t) _overlay.Message("Ещё нет диктовок", "IcClock", "Text2", 1.6);
-        else if (Inserter.Copy(t)) _overlay.Message("Последний текст скопирован", "IcCopy", "AccentHi", 1.4);
+        else if (Inserter.Copy(t, History.LastRich)) _overlay.Message("Последний текст скопирован", "IcCopy", "AccentHi", 1.4);
         else _overlay.Message("Буфер обмена занят", "IcWarn", "Danger", 2);
     }
 
@@ -232,11 +232,11 @@ public partial class App : Application
         var target = Native.GetForegroundWindow();
         _history = new HistoryWindow(); _history.Closed += (_, _) => _history = null;
         _history.Copied += () => _overlay.Message("Скопировано", "IcCopy", "AccentHi", 1.2);
-        _history.Insert += async (text, hwnd) =>
+        _history.Insert += async (text, rich, hwnd) =>
         {
             if (Native.IsWindow(hwnd)) Native.SetForegroundWindow(hwnd);
             await Task.Delay(120);
-            await PutAsync(text, false);
+            await PutAsync(text, false, rich: rich);
         };
         _history.Open(target);
     }

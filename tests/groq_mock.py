@@ -1,4 +1,4 @@
-"""Подставной Groq для проверок. Режим берётся из файла /tmp/mode: ok, 429, slow, chatty."""
+"""Подставной Groq для проверок. Режим берётся из файла /tmp/mode: ok, 429, 404, slow, chatty."""
 import json, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 class H(BaseHTTPRequestHandler):
@@ -12,8 +12,9 @@ class H(BaseHTTPRequestHandler):
         q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); mode = open("/tmp/mode").read().strip()
         print(mode, self.path, self.good(), {k: v for k, v in q.items() if k != "messages"}, repr(q["messages"][-1]["content"]), flush=True)
         if mode == "429": return self.out(429, {"error": {}})
+        if mode == "404": return self.out(404, {"error": {"code": "model_not_found"}})
         if mode == "slow": time.sleep(40)
-        text = "Вот ваш текст! " * 60 if mode == "chatty" else "Начнём с введения.\n\n- основная часть\n- доклад"
+        text = "Вот ваш текст! " * 60 if mode == "chatty" else "## Доклад\n\nНачнём с **введения**.\n\n1. Основная часть\n2. A & B"
         try: self.out(200, {"choices": [{"message": {"content": text}, "finish_reason": "stop"}]})
         except OSError: pass
 ThreadingHTTPServer(("127.0.0.1", 8099), H).serve_forever()

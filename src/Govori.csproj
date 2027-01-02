@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Govori</AssemblyName>
     <RootNamespace>Govori</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Говори</Product>
     <Description>Голосовой ввод для Windows</Description>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
@@ -29,4 +29,5 @@
     <None Include="Govori.licenses.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets/silero_vad.onnx" LogicalName="silero_vad.onnx" />
   </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Core/polish-prompt.txt" LogicalName="polish-prompt.txt" /></ItemGroup>
 </Project>

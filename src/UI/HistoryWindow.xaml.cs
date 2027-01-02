@@ -18,7 +18,7 @@ public partial class HistoryWindow : Window
     }
 
     nint _target; bool _closing; UIElement[] _rawHint = [];
-    public event Action<string, nint>? Insert;
+    public event Action<string, string?, nint>? Insert;
     public event Action? Copied;
 
     public HistoryWindow()
@@ -75,7 +75,7 @@ public partial class HistoryWindow : Window
 
     public static string Plural(int n, string a, string b, string c) => (n % 100) is >= 11 and <= 14 ? c : (n % 10) switch { 1 => a, >= 2 and <= 4 => b, _ => c };
 
-    void Use(bool raw = false) { if (List.SelectedItem is Item i) { var t = _target; Close2(); Insert?.Invoke(raw && i.E.Raw != null ? i.E.Raw : i.E.Text, t); } }
+    void Use(bool raw = false) { if (List.SelectedItem is Item i) { var t = _target; Close2(); bool said = raw && i.E.Raw != null; Insert?.Invoke(said ? i.E.Raw! : i.E.Text, said ? null : i.E.Rich, t); } }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
@@ -89,7 +89,7 @@ public partial class HistoryWindow : Window
             case Key.PageUp when n > 0: Move(-5); break;
             case Key.Enter: Use(Keyboard.Modifiers == ModifierKeys.Shift); break;
             case Key.C when Keyboard.Modifiers == ModifierKeys.Control && Query.SelectionLength == 0:
-                if (List.SelectedItem is Item c && Inserter.Copy(c.E.Text)) { Close2(); Copied?.Invoke(); } break;
+                if (List.SelectedItem is Item c && Inserter.Copy(c.E.Text, c.E.Rich)) { Close2(); Copied?.Invoke(); } break;
             case Key.Delete when Query.CaretIndex == Query.Text.Length && Query.SelectionLength == 0:
                 if (List.SelectedItem is Item d) { int at = List.SelectedIndex; History.Remove(d.E); Fill(at); } break;
             default: e.Handled = false; break;

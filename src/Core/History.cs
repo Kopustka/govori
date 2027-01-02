@@ -9,6 +9,8 @@ public class HistoryEntry
     public string App { get; set; } = "";
     /// Что было сказано на самом деле, если текст причёсан.
     public string? Raw { get; set; }
+    /// Тот же текст с разметкой, если в нём есть списки, подзаголовки или жирный.
+    public string? Rich { get; set; }
 }
 
 /// История хранится только на этом компьютере, новые записи сверху.
@@ -20,6 +22,7 @@ public static class History
 
     /// Последний текст доступен для копирования, даже если история выключена.
     public static string? LastText { get; private set; } = _items.FirstOrDefault()?.Text;
+    public static string? LastRich { get; private set; } = _items.FirstOrDefault()?.Rich;
 
     static List<HistoryEntry> Load()
     {
@@ -32,17 +35,17 @@ public static class History
         return new();
     }
 
-    public static void Add(string text, string app, string? raw = null)
+    public static void Add(string text, string app, string? raw = null, string? rich = null)
     {
-        LastText = text;
+        LastText = text; LastRich = rich;
         if (!Settings.Current.KeepHistory) return;
-        _items.Insert(0, new() { Time = DateTime.Now, Text = text, App = app, Raw = raw });
+        _items.Insert(0, new() { Time = DateTime.Now, Text = text, App = app, Raw = raw, Rich = rich });
         Trim();
         Save();
     }
 
-    public static void Remove(HistoryEntry e) { _items.Remove(e); if (e.Text == LastText) LastText = _items.FirstOrDefault()?.Text; Save(); }
-    public static void Clear() { _items.Clear(); LastText = null; Save(); }
+    public static void Remove(HistoryEntry e) { _items.Remove(e); if (e.Text == LastText) { LastText = _items.FirstOrDefault()?.Text; LastRich = _items.FirstOrDefault()?.Rich; } Save(); }
+    public static void Clear() { _items.Clear(); LastText = LastRich = null; Save(); }
 
     public static void Trim()
     {

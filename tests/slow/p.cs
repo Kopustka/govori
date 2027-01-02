@@ -9,6 +9,7 @@ static class P { [STAThread] static void Main(string[] a) {
  var t=new TextBox{AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,FontSize=11}; var w=new Window{Title="slowbox",Width=900,Height=700,Content=t};
  if(a.Length>3)DataObject.AddPastingHandler(t,(_,e)=>e.CancelCommand());
  if(a.Length>3)t.PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.V&&System.Windows.Input.Keyboard.Modifiers!=0)e.Handled=true;};
+ DataObject.AddPastingHandler(t,(_,e)=>log.WriteLine("html: "+(e.SourceDataObject.GetDataPresent(DataFormats.Html)?e.SourceDataObject.GetData(DataFormats.Html):"нет")));
  t.TextChanged+=(_,_)=>{ if(!sw.IsRunning)sw.Start(); n++; gap=Math.Max(gap,sw.ElapsedMilliseconds-last); Thread.Sleep(ms); last=sw.ElapsedMilliseconds; };
  var q=new DispatcherTimer(DispatcherPriority.ApplicationIdle){Interval=TimeSpan.FromSeconds(4)}; int seen=-1;
  q.Tick+=(_,_)=>{ if(n==0||n!=seen){seen=n;return;} q.Stop(); string c; try{ c=Clipboard.ContainsImage()?"image "+Clipboard.GetImage().PixelWidth+"x"+Clipboard.GetImage().PixelHeight:Clipboard.ContainsFileDropList()?"files "+Clipboard.GetFileDropList()[0]:Clipboard.ContainsText()?"text "+Clipboard.GetText()+" html="+Clipboard.ContainsData(DataFormats.Html):"empty"; }catch(Exception e){c=e.Message;}
